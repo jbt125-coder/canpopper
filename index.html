@@ -81,6 +81,8 @@ input[type=range]{width:100%;accent-color:#ffc83d;height:30px}
     <input id="trigS" type="range" min="0.18" max="0.48" step="0.02">
     <label for="secs">Round length (seconds): <span id="secsV"></span></label>
     <input id="secs" type="range" min="30" max="120" step="15">
+    <label for="hitS">Hit area (how close counts as a hit): <span id="hitV"></span></label>
+    <input id="hitS" type="range" min="1" max="3" step="1">
     <label class="chk"><input id="rapid" type="checkbox"> Rapid fire: a small thumb flick reloads, and holding the thumb down (or a finger on the screen) keeps shooting</label>
   </details>
   <p id="status"></p>
@@ -96,12 +98,13 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a)
 
 // ---------- settings ----------
 const store={get(k,d){try{const v=localStorage.getItem('canpop_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('canpop_'+k,JSON.stringify(v))}catch(e){}}};
-const S={reach:store.get('reach',1.8),fire:store.get('fire',0.3),secs:store.get('secs',60),rapid:store.get('rapid',false)};
+const S={reach:store.get('reach',1.8),fire:store.get('fire',0.3),secs:store.get('secs',60),rapid:store.get('rapid',false),hit:store.get('hit',2)};
 let best=store.get('best',0);
 function bindRange(id,key,lab,fmt){const el=$(id);el.value=S[key];const show=()=>{$(lab).textContent=fmt(S[key])};show();el.oninput=()=>{S[key]=+el.value;store.set(key,S[key]);show();markTrig()}}
 bindRange('reach','reach','reachV',v=>v.toFixed(1)+'x');
 bindRange('trigS','fire','trigV',v=>v<0.26?'strict':v>0.38?'loose':'normal');
 bindRange('secs','secs','secsV',v=>v);
+bindRange('hitS','hit','hitV',v=>['snug','big','huge'][v-1]);
 const cockT=()=>S.fire+(S.rapid?0.07:0.2);
 const COOLDOWN=()=>S.rapid?90:200,AUTO_MS=160;
 $('rapid').checked=S.rapid;$('rapid').onchange=e=>{S.rapid=e.target.checked;store.set('rapid',S.rapid);markTrig()};
@@ -158,7 +161,7 @@ function trigStep(st,d,fireT,cockAt,rapid){
 function G(){return H*1.7*(1+Math.min(combo,12)*.035)}
 function sizeCan(c){c.h=clamp(Math.min(W,H)*.17,64,140);c.w=c.h*.62}
 function toss(){
-  const c={holes:[],a:rand(-.4,.4),spin:rand(-3,3)};sizeCan(c);
+  const c={holes:[],trail:[],a:rand(-.4,.4),spin:rand(-3,3)};sizeCan(c);
   const dir=Math.random()<.5?1:-1;c.x=dir>0?W*rand(.08,.25):W*rand(.75,.92);c.y=H+c.h*.6;
   const apex=H*rand(.25,.42),g=G();c.vy=-Math.sqrt(2*g*(c.y-apex));const tUp=-c.vy/g;
   c.vx=dir*W*rand(.2,.45)/tUp;can=c;whoosh();
@@ -177,12 +180,20 @@ function endRound(){
 function updHud(){$('score').textContent=score;$('comboN').textContent='x'+combo;$('time').textContent=Math.ceil(timeLeft)}
 
 function canLocal(c,x,y){const dx=x-c.x,dy=y-c.y,co=Math.cos(-c.a),si=Math.sin(-c.a);return{lx:dx*co-dy*si,ly:dx*si+dy*co}}
+// Hit test with extra room around the can, also checked against where the can was a moment ago,
+// because the camera and hand tracker show you the can slightly late.
+function canHit(c,x,y,now){
+  const pad=c.w*[.3,.65,1.05][S.hit-1],lag=useCam?200:70;
+  const inside=q=>{const p=canLocal(q,x,y);return Math.abs(p.lx)<c.w/2+pad&&Math.abs(p.ly)<c.h/2+pad};
+  if(inside(c))return true;
+  for(const q of c.trail)if(now-q.t<=lag&&inside(q))return true;
+  return false;
+}
 function fire(x,y){
   const now=performance.now();if(mode!=='play'||now-lastShot<COOLDOWN())return;lastShot=now;
   bang();flashT=1;shakeT=.12;
   for(let i=0;i<8;i++)parts.push({x,y,vx:rand(-260,260),vy:rand(-260,260),life:.25,max:.25,col:'#fff1a8',r:3});
-  if(can){const p=canLocal(can,x,y);
-    if(Math.abs(p.lx)<can.w*.5*1.4&&Math.abs(p.ly)<can.h*.5*1.2){
+  if(can&&canHit(can,x,y,now)){const p=canLocal(can,x,y);{
       combo++;const pts=10*combo;score+=pts;ping(combo);
       can.holes.push({x:clamp(p.lx,-can.w*.4,can.w*.4),y:clamp(p.ly,-can.h*.42,can.h*.42)});if(can.holes.length>8)can.holes.shift();
       const g=G();can.vy=-Math.sqrt(2*g*H*rand(.34,.46));
@@ -254,6 +265,7 @@ function loop(t){
     if(!can&&t>tossAt&&mode==='play')toss();
     if(S.rapid&&t-lastShot>AUTO_MS&&(useCam?hand.down&&t-hand.last<200:tapDown))fire(aim.x,aim.y);
     if(can){const g=G();can.vy+=g*dt;can.x+=can.vx*dt;can.y+=can.vy*dt;can.a+=can.spin*dt;
+      can.trail.push({t,x:can.x,y:can.y,a:can.a});while(can.trail.length&&t-can.trail[0].t>250)can.trail.shift();
       if(can.x<can.w/2){can.x=can.w/2;can.vx=Math.abs(can.vx)*.7}
       if(can.x>W-can.w/2){can.x=W-can.w/2;can.vx=-Math.abs(can.vx)*.7}
       if(can.y>H+can.h&&can.vy>0){if(combo>0)floats.push({x:can.x,y:H*.8,txt:'Dropped!',t:0,col:'#ff8a7a'});thud();combo=0;updHud();can=null;tossAt=t+700}
