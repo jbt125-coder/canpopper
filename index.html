@@ -38,6 +38,8 @@ button.alt{background:var(--cream);box-shadow:0 5px 0 #b9a888;font-size:16px;pad
 details{max-width:340px;width:100%;font-size:15px}
 summary{cursor:pointer;font-weight:800;padding:6px}
 label{display:block;text-align:left;margin:10px 0 0}
+label.chk{display:flex;align-items:center;gap:10px;margin:14px 0 0}
+label.chk input{width:24px;height:24px;accent-color:#ffc83d;margin:0}
 input[type=range]{width:100%;accent-color:#ffc83d;height:30px}
 #status{min-height:1.4em;margin:0;font-weight:800;color:var(--gold)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -79,6 +81,7 @@ input[type=range]{width:100%;accent-color:#ffc83d;height:30px}
     <input id="trigS" type="range" min="0.18" max="0.48" step="0.02">
     <label for="secs">Round length (seconds): <span id="secsV"></span></label>
     <input id="secs" type="range" min="30" max="120" step="15">
+    <label class="chk"><input id="rapid" type="checkbox"> Rapid fire: a small thumb flick reloads, and holding the thumb down (or a finger on the screen) keeps shooting</label>
   </details>
   <p id="status"></p>
 </div>
@@ -93,13 +96,15 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a)
 
 // ---------- settings ----------
 const store={get(k,d){try{const v=localStorage.getItem('canpop_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('canpop_'+k,JSON.stringify(v))}catch(e){}}};
-const S={reach:store.get('reach',1.8),fire:store.get('fire',0.3),secs:store.get('secs',60)};
+const S={reach:store.get('reach',1.8),fire:store.get('fire',0.3),secs:store.get('secs',60),rapid:store.get('rapid',false)};
 let best=store.get('best',0);
 function bindRange(id,key,lab,fmt){const el=$(id);el.value=S[key];const show=()=>{$(lab).textContent=fmt(S[key])};show();el.oninput=()=>{S[key]=+el.value;store.set(key,S[key]);show();markTrig()}}
 bindRange('reach','reach','reachV',v=>v.toFixed(1)+'x');
 bindRange('trigS','fire','trigV',v=>v<0.26?'strict':v>0.38?'loose':'normal');
 bindRange('secs','secs','secsV',v=>v);
-const cockT=()=>S.fire+0.2;
+const cockT=()=>S.fire+(S.rapid?0.07:0.2);
+const COOLDOWN=()=>S.rapid?90:200,AUTO_MS=160;
+$('rapid').checked=S.rapid;$('rapid').onchange=e=>{S.rapid=e.target.checked;store.set('rapid',S.rapid);markTrig()};
 function markTrig(){$('tFire').style.left=(S.fire/0.9*100)+'%';$('tCock').style.left=(cockT()/0.9*100)+'%'}
 markTrig();
 
@@ -141,7 +146,7 @@ function whoosh(){if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource()
 // ---------- game state ----------
 let mode='menu',useCam=false,score=0,combo=0,timeLeft=60,can=null,tossAt=0,shakeT=0,flashT=0,lastShot=0;
 const parts=[],floats=[],aim={x:0,y:0,tx:0,ty:0,on:false},hist=[];
-const hand={seen:false,last:0,cocked:false,trig:0};
+const hand={seen:false,last:0,cocked:false,trig:0,down:false};let tapDown=false;
 function G(){return H*1.7*(1+Math.min(combo,12)*.035)}
 function sizeCan(c){c.h=clamp(Math.min(W,H)*.17,64,140);c.w=c.h*.62}
 function toss(){
@@ -165,7 +170,7 @@ function updHud(){$('score').textContent=score;$('comboN').textContent='x'+combo
 
 function canLocal(c,x,y){const dx=x-c.x,dy=y-c.y,co=Math.cos(-c.a),si=Math.sin(-c.a);return{lx:dx*co-dy*si,ly:dx*si+dy*co}}
 function fire(x,y){
-  const now=performance.now();if(mode!=='play'||now-lastShot<200)return;lastShot=now;
+  const now=performance.now();if(mode!=='play'||now-lastShot<COOLDOWN())return;lastShot=now;
   bang();flashT=1;shakeT=.12;
   for(let i=0;i<8;i++)parts.push({x,y,vx:rand(-260,260),vy:rand(-260,260),life:.25,max:.25,col:'#fff1a8',r:3});
   if(can){const p=canLocal(can,x,y);
@@ -184,7 +189,9 @@ function fire(x,y){
 }
 
 // ---------- input: taps ----------
-cv.addEventListener('pointerdown',e=>{if(mode==='play'&&!useCam){audioInit();aim.x=aim.tx=e.clientX;aim.y=aim.ty=e.clientY;aim.on=true;fire(e.clientX,e.clientY)}});
+cv.addEventListener('pointerdown',e=>{if(mode==='play'&&!useCam){audioInit();tapDown=true;aim.x=aim.tx=e.clientX;aim.y=aim.ty=e.clientY;aim.on=true;fire(e.clientX,e.clientY)}});
+cv.addEventListener('pointermove',e=>{if(tapDown&&!useCam){aim.x=aim.tx=e.clientX;aim.y=aim.ty=e.clientY}});
+for(const ev of ['pointerup','pointercancel','pointerleave'])cv.addEventListener(ev,()=>{tapDown=false});
 
 // ---------- input: hand tracking ----------
 let lm=null,lastVT=-1;
@@ -208,7 +215,7 @@ function track(now){
   let r;try{r=lm.detectForVideo(video,now)}catch(e){return}
   const h=r.landmarks&&r.landmarks[0];
   pctx.clearRect(0,0,pc.width,pc.height);
-  if(!h){hand.cocked=false;return}
+  if(!h){hand.cocked=false;hand.down=false;return}
   hand.seen=true;hand.last=now;
   pctx.strokeStyle='#ffc83d';pctx.lineWidth=4;pctx.beginPath();
   for(const [a,b] of BONES){pctx.moveTo(h[a].x*pc.width,h[a].y*pc.height);pctx.lineTo(h[b].x*pc.width,h[b].y*pc.height)}pctx.stroke();
@@ -218,6 +225,7 @@ function track(now){
   const asp=(pc.width/pc.height)||1.33,d2=(a,b)=>Math.hypot((a.x-b.x)*asp,a.y-b.y);
   const sc=d2(h[0],h[9])||1e-4,d=Math.min(d2(h[4],h[5]),d2(h[4],h[6]))/sc;
   hand.trig=d;$('trigBar').style.width=clamp(d/.9,0,1)*100+'%';
+  hand.down=d<S.fire;
   if(d>cockT())hand.cocked=true;
   else if(d<S.fire&&hand.cocked){hand.cocked=false;
     let p=hist[hist.length-1]||aim;for(let i=hist.length-1;i>=0;i--){if(now-hist[i].t>=90){p=hist[i];break}}
@@ -236,6 +244,7 @@ function loop(t){
   if(mode==='play'){
     timeLeft-=dt;if(timeLeft<=0){timeLeft=0;updHud();endRound()}else $('time').textContent=Math.ceil(timeLeft);
     if(!can&&t>tossAt&&mode==='play')toss();
+    if(S.rapid&&t-lastShot>AUTO_MS&&(useCam?hand.down&&t-hand.last<200:tapDown))fire(aim.x,aim.y);
     if(can){const g=G();can.vy+=g*dt;can.x+=can.vx*dt;can.y+=can.vy*dt;can.a+=can.spin*dt;
       if(can.x<can.w/2){can.x=can.w/2;can.vx=Math.abs(can.vx)*.7}
       if(can.x>W-can.w/2){can.x=W-can.w/2;can.vx=-Math.abs(can.vx)*.7}
