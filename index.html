@@ -146,7 +146,15 @@ function whoosh(){if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource()
 // ---------- game state ----------
 let mode='menu',useCam=false,score=0,combo=0,timeLeft=60,can=null,tossAt=0,shakeT=0,flashT=0,lastShot=0;
 const parts=[],floats=[],aim={x:0,y:0,tx:0,ty:0,on:false},hist=[];
-const hand={seen:false,last:0,cocked:false,trig:0,down:false};let tapDown=false;
+const hand={seen:false,last:0,cocked:false,trig:0,down:false,peak:0,trough:9};
+// Trigger: fires on a quick downward thumb movement (a drop from the highest recent point),
+// or when the thumb reaches the fire line. Reloads once the thumb rises a little from its lowest point.
+function trigStep(st,d,fireT,cockAt,rapid){
+  const k=fireT/0.3,drop=(rapid?0.10:0.16)*k,rearm=(rapid?0.05:0.10)*k;
+  if(st.cocked){st.peak=Math.max(st.peak,d);if(d<fireT||d<st.peak-drop){st.cocked=false;st.trough=d;return true}}
+  else{st.trough=Math.min(st.trough,d);if(d>cockAt||d>st.trough+rearm){st.cocked=true;st.peak=d}}
+  return false;
+}let tapDown=false;
 function G(){return H*1.7*(1+Math.min(combo,12)*.035)}
 function sizeCan(c){c.h=clamp(Math.min(W,H)*.17,64,140);c.w=c.h*.62}
 function toss(){
@@ -200,7 +208,7 @@ async function startCamera(){
   const st=$('status');
   if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw new Error('The camera needs this page opened over https (GitHub Pages or Netlify) in Safari.');
   st.textContent='Starting camera…';
-  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}},audio:false});
   video.srcObject=stream;$('cam').style.display='block';await video.play();
   pc.width=video.videoWidth||640;pc.height=video.videoHeight||480;
   st.textContent='Loading hand tracker (first time takes a bit)…';
@@ -215,7 +223,7 @@ function track(now){
   let r;try{r=lm.detectForVideo(video,now)}catch(e){return}
   const h=r.landmarks&&r.landmarks[0];
   pctx.clearRect(0,0,pc.width,pc.height);
-  if(!h){hand.cocked=false;hand.down=false;return}
+  if(!h){hand.cocked=false;hand.down=false;hand.trough=9;return}
   hand.seen=true;hand.last=now;
   pctx.strokeStyle='#ffc83d';pctx.lineWidth=4;pctx.beginPath();
   for(const [a,b] of BONES){pctx.moveTo(h[a].x*pc.width,h[a].y*pc.height);pctx.lineTo(h[b].x*pc.width,h[b].y*pc.height)}pctx.stroke();
@@ -225,9 +233,9 @@ function track(now){
   const asp=(pc.width/pc.height)||1.33,d2=(a,b)=>Math.hypot((a.x-b.x)*asp,a.y-b.y);
   const sc=d2(h[0],h[9])||1e-4,d=Math.min(d2(h[4],h[5]),d2(h[4],h[6]))/sc;
   hand.trig=d;$('trigBar').style.width=clamp(d/.9,0,1)*100+'%';
-  hand.down=d<S.fire;
-  if(d>cockT())hand.cocked=true;
-  else if(d<S.fire&&hand.cocked){hand.cocked=false;
+  const shot=trigStep(hand,d,S.fire,cockT(),S.rapid);
+  hand.down=!hand.cocked;
+  if(shot){
     let p=hist[hist.length-1]||aim;for(let i=hist.length-1;i>=0;i--){if(now-hist[i].t>=90){p=hist[i];break}}
     fire(p.x,p.y);
   }
