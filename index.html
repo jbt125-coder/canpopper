@@ -135,6 +135,7 @@ input[type=range]{width:100%;accent-color:#ffc83d;height:30px}
   <div class="howcard"><h3>Wizard Zap: Easy</h3><ul>
     <li>5 magic rounds of 45 seconds. Each round tells you the evil color: zap only the flying things in that color.</li>
     <li>Leave the visiting friends alone, even when they wear the evil color. Zapping the wrong thing costs a heart and 25 points. You have 3 hearts.</li>
+    <li>Get 10 correct zaps in a row to win back a lost heart (works in Hard too). If you still have all 3, there's no extra reward.</li>
     <li><b>Camera:</b> point to aim, hold on a target until the ring fills, then flick your hand to zap. <b>Taps:</b> tap the evil ones.</li></ul></div>
   <div class="howcard"><h3>Wizard Zap: Hard</h3><ul>
     <li>Every flying thing wears a badge with a symbol (heart, star, lightning bolt, moon, diamond or clover) in its own color.</li>
@@ -927,7 +928,9 @@ function wizZap(x,y,e,now){
   if(isEvil(e)){
     wiz.streak++;const pts=Math.round((10+5*Math.min(wiz.streak-1,8))*(wiz.hard?1.5:1));score+=pts;ping(wiz.streak);
     floats.push({x:e.x,y:e.y-e.size*.6,txt:'+'+pts,t:0,col:wiz.streak>2?'#ffc83d':'#fff4dc'});
-    if(wiz.streak%5===0)floats.push({x:W/2,y:H*.4,txt:wiz.streak+' zaps in a row!',t:0,col:'#c9a8ff',big:1});
+    // every 10 in a row gives back a lost heart (nothing extra if you have all 3)
+    if(wiz.streak%10===0&&wiz.hearts<HEARTS){wiz.hearts++;chime();floats.push({x:W/2,y:H*.4,txt:'♥ Heart restored!',t:0,col:'#ff6b9a',big:1});floats.push({x:W/2,y:H*.4+40,txt:wiz.streak+' zaps in a row!',t:0,col:'#c9a8ff'})}
+    else if(wiz.streak%5===0)floats.push({x:W/2,y:H*.4,txt:wiz.streak+' zaps in a row!',t:0,col:'#c9a8ff',big:1});
     for(let i=0;i<18;i++)parts.push({x:e.x,y:e.y,vx:rand(-320,320),vy:rand(-380,160),life:rand(.3,.7),max:.7,col:i%2?WCOL[e.col][1]:'#ffe27a',r:rand(2,4.5)});
   }else{
     wiz.hearts--;wiz.streak=0;score=Math.max(0,score-25);buzz();shakeT=.3;
