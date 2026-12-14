@@ -86,7 +86,7 @@ input[type=range]{width:100%;accent-color:#ffc83d;height:30px}
   <label class="chk recRow"><input id="recordChk" type="checkbox"> Record my game as a video (camera view and sound included; save or share it when the game ends)</label>
   <button id="camBtn">Play with camera</button>
   <button id="tapBtn" class="alt">Play with taps</button>
-  <p class="new"><b>Cheese Ball Homers:</b> a different game. Flick your finger to smack the pitch out of the park, then catch the cheese ball in your mouth as it comes down at you. Needs the camera to see your face and hand.</p>
+  <p class="new"><b>Cheese Ball Homers:</b> a different game. Flick your finger to smack the pitch out of the park, then catch it in your mouth as it comes down at you. Eat the cheese balls, popcorn, pretzels, peanuts and hot dogs. Keep your mouth shut for the yucky stuff: fish heads, rotten apples, old sneakers, stinky socks, raw onions and bugs! Needs the camera to see your face and hand.</p>
   <button id="cheeseBtn" class="cheese">Play Cheese Ball</button>
   <p class="new"><b style="color:#c9a8ff">Wizard Zap:</b> 5 magic rounds of 45 seconds. Zap only the evil things you're told to, and leave the visiting friends alone. You have 3 hearts. Point to aim, hold on a target until the ring fills, then flick your hand to zap.</p>
   <button id="wizBtn" class="wiz">Play Wizard Zap</button>
@@ -314,7 +314,26 @@ const WINDUP=850,PITCH=1350,UP=950,DOWN=1600,FLICK=3.2;
 const bez=(a,c,b,u)=>(1-u)*(1-u)*a+2*(1-u)*u*c+u*u*b;
 function vmap(x,y){const vw=video.videoWidth||640,vh=video.videoHeight||480,k=Math.max(W/vw,H/vh);return{x:W/2-(x-.5)*vw*k,y:H/2+(y-.5)*vh*k}}
 function cbGeo(){const s=clamp(Math.min(W*.22,H*.11),50,110);return{s,mx:W/2,my:H*.66,px:W/2,py:H*.9}}
-function cheeseReset(){Object.assign(cb,{n:0,ch:0,phase:'wait',next:performance.now()+(S.organ?2600:1500),ball:null,streak:0,swingT:-9})}
+// What the pitcher throws. Good things score when eaten; bad things cost 20 points and your streak
+// when eaten, and give +5 if you keep your mouth shut. down = seconds to come down at you,
+// sway = sideways wobble, zig = zigzag, spin = turns, ps = pitch speed, sz = size.
+const PT={
+  cheese:{good:1,pts:30,name:'cheese ball',down:1.6,sway:0,spin:1,ps:1},
+  popcorn:{good:1,pts:40,name:'popcorn',down:2.3,sway:.25,spin:.5,ps:.85},
+  pretzel:{good:1,pts:50,name:'pretzel',down:1.7,sway:.35,spin:1.2,ps:1},
+  peanut:{good:1,pts:50,name:'peanuts',down:1.0,sway:0,spin:2,ps:1.2,sz:.8},
+  hotdog:{good:1,pts:60,name:'hot dog',down:1.5,sway:.1,spin:2.5,ps:1.05},
+  fish:{pts:-20,name:'fish head',down:1.4,sway:.15,spin:1.5,ps:1.1},
+  apple:{pts:-20,name:'rotten apple',down:1.25,sway:0,spin:1,ps:1.15},
+  sneaker:{pts:-20,name:'old sneaker',down:2.0,sway:.2,spin:1.8,ps:.9},
+  sock:{pts:-20,name:'stinky sock',down:1.9,sway:.6,spin:.6,ps:.9},
+  onion:{pts:-20,name:'raw onion',down:1.05,sway:0,spin:1,ps:1.2},
+  bug:{pts:-20,name:'bug',down:1.6,sway:.45,zig:1,spin:0,ps:1}};
+const GOODS=['popcorn','pretzel','peanut','hotdog'],BADS=['fish','apple','sneaker','sock','onion','bug'];
+function nextPitchType(){const r=Math.random();return r<.38?'cheese':r<.62?GOODS[(Math.random()*GOODS.length)|0]:BADS[(Math.random()*BADS.length)|0]}
+// Pitches start about 30% faster than the original speed and get faster as the round goes on.
+function pace(){return 1.3+.35*clamp(1-timeLeft/S.secs,0,1)}
+function cheeseReset(){Object.assign(cb,{type:'cheese',wMs:WINDUP,pMs:PITCH,dMs:DOWN,n:0,ch:0,phase:'wait',next:performance.now()+(S.organ?2600:1500),ball:null,streak:0,swingT:-9})}
 
 function trackFace(now){
   if(!faceLm)return;let r;try{r=faceLm.detectForVideo(video,now)}catch(e){return}
@@ -336,7 +355,7 @@ function swing(now){
   if(cb.phase!=='pitch'&&cb.phase!=='windup')return;
   cb.swingT=now;whoosh();
   // Very wide timing window: anything from a bit after the pitch leaves the hand until it is past the plate.
-  if(cb.phase==='pitch'){const p=(now-cb.t0)/PITCH;if(p>.4&&p<1.35)homer(now)}
+  if(cb.phase==='pitch'){const p=(now-cb.t0)/cb.pMs;if(p>.3&&p<1.45)homer(now)}
 }
 function homer(now){
   const b=cb.ball;if(!b)return;cb.phase='up';cb.t0=now;cb.from={x:b.x,y:b.y,r:b.r};
@@ -346,7 +365,7 @@ function homer(now){
 }
 function armAngle(w){const e=w*w*(3-2*w);return 1.57+e*2.93}
 function pitcherArm(t){
-  if(cb.phase==='windup')return armAngle(clamp((t-cb.t0)/WINDUP,0,1));
+  if(cb.phase==='windup')return armAngle(clamp((t-cb.t0)/cb.wMs,0,1));
   if(cb.phase==='pitch'){const f=clamp((t-cb.t0)/300,0,1);return 4.5+f*(2-f)*1.9}
   return 1.57+.1*Math.sin(t/400);
 }
@@ -358,22 +377,23 @@ function pitchPos(g,p){
 }
 function cheeseUpdate(t,dt){
   const g=cbGeo(),rot=cb.ball?cb.ball.rot:0;
-  if(cb.phase==='wait'&&t>=cb.next){cb.n++;if(organOn&&cb.n%4===0&&!cb.ch){cb.ch=1;cb.n--;organStinger(CHARGE);cb.next=t+2100}else{cb.ch=0;cb.phase='windup';cb.t0=t;cb.ball=null}}
-  if(cb.phase==='windup'&&t-cb.t0>=WINDUP){cb.phase='pitch';cb.t0=t;cb.rel=handPos(g,armAngle(1))}
+  if(cb.phase==='wait'&&t>=cb.next){cb.n++;if(organOn&&cb.n%4===0&&!cb.ch){cb.ch=1;cb.n--;organStinger(CHARGE);cb.next=t+2100}else{cb.ch=0;cb.phase='windup';cb.t0=t;cb.ball=null;cb.type=nextPitchType();cb.wMs=WINDUP/Math.sqrt(pace())}}
+  if(cb.phase==='windup'&&t-cb.t0>=cb.wMs){cb.phase='pitch';cb.t0=t;cb.rel=handPos(g,armAngle(1));cb.pMs=PITCH/pace()/PT[cb.type].ps}
   if(cb.phase==='pitch'){
-    const p=(t-cb.t0)/PITCH;cb.ball={...pitchPos(g,p),rot:rot+dt*8};
-    if(p>1.45){cb.ball=null;cb.phase='wait';cb.next=t+700;floats.push({x:g.px,y:g.py-g.s*1.4,txt:'Strike!',t:0,col:'#ff8a7a'});organStinger(WAHWAH)}
+    const p=(t-cb.t0)/cb.pMs;cb.ball={...pitchPos(g,p),rot:rot+dt*8*PT[cb.type].spin};cb.ball.r*=PT[cb.type].sz||1;
+    if(p>1.55){cb.ball=null;cb.phase='wait';cb.next=t+700;floats.push({x:g.px,y:g.py-g.s*1.4,txt:'Strike!',t:0,col:'#ff8a7a'});organStinger(WAHWAH)}
   }else if(cb.phase==='up'){
     const q=Math.min(1,(t-cb.t0)/UP),u=1-(1-q)*(1-q),f=cb.from,a=cb.apex;
-    cb.ball={x:bez(f.x,f.x,a.x,u),y:bez(f.y,H*.25,a.y,u),r:f.r+(g.s*.05-f.r)*u,rot:rot+dt*10};
-    if(q>=1){cb.phase='down';cb.t0=t;const fs=t-face.last<500;cb.tx=fs?face.x:W/2;cb.ty=fs?face.y:H*.35;
+    cb.ball={x:bez(f.x,f.x,a.x,u),y:bez(f.y,H*.25,a.y,u),r:(f.r+(g.s*.05-f.r)*u),rot:rot+dt*10*PT[cb.type].spin};
+    if(q>=1){cb.phase='down';cb.t0=t;cb.dMs=PT[cb.type].down*1000;const fs=t-face.last<500;cb.tx=fs?face.x:W/2;cb.ty=fs?face.y:H*.35;
       floats.push({x:W/2,y:H*.16,txt:'Going... going...',t:0,col:'#fff4dc'})}
   }else if(cb.phase==='down'){
-    const q=Math.min(1,(t-cb.t0)/DOWN);
+    const P=PT[cb.type],q=Math.min(1,(t-cb.t0)/cb.dMs);
     // The ball steers toward your mouth as it comes down, so you only have to open wide.
     if(t-face.last<500){const k=Math.min(1,dt*7);cb.tx+=(face.x-cb.tx)*k;cb.ty+=(face.y-cb.ty)*k}
-    const a=cb.apex,u=q*q,r0=g.s*.05,end=clamp(face.w*.55,18,70);
-    cb.ball={x:bez(a.x,a.x,cb.tx,u),y:bez(a.y,a.y-H*.03,cb.ty,u),r:r0+(end-r0)*u,rot:rot+dt*6};
+    const a=cb.apex,u=q*q,r0=g.s*.05,end=clamp(face.w*.55,18,70)*(P.sz||1);
+    const wob=P.sway*W*.25*(1-u)*(P.zig?(2/Math.PI)*Math.asin(Math.sin(q*Math.PI*5)):Math.sin(q*Math.PI*3));
+    cb.ball={x:bez(a.x,a.x,cb.tx,u)+wob,y:bez(a.y,a.y-H*.03,cb.ty,u),r:r0+(end-r0)*u,rot:rot+dt*6*P.spin};
     if(q>=1)resolveCatch(t);
   }else if(cb.phase==='drop'){
     const b=cb.ball;b.vy+=1400*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.rot+=dt*5;
@@ -381,10 +401,20 @@ function cheeseUpdate(t,dt){
   }
 }
 function resolveCatch(t){
-  const b=cb.ball,fs=t-face.last<500,d=Math.hypot(b.x-face.x,b.y-face.y),opened=t-face.openAt<500;
-  if(fs&&opened&&d<face.w*.9+30){
-    cb.streak++;combo=cb.streak;const pts=30+20*(cb.streak-1);score+=pts;updHud();chomp();organStinger(FANFARE);
-    floats.push({x:face.x,y:face.y-face.w*.9,txt:'CHOMP! +'+pts,t:0,col:'#ffc83d',big:1});
+  const b=cb.ball,P=PT[cb.type],fs=t-face.last<500,d=Math.hypot(b.x-face.x,b.y-face.y),opened=t-face.openAt<450,ate=fs&&opened&&d<face.w*.9+30;
+  if(ate&&!P.good){
+    cb.streak=0;combo=0;score=Math.max(0,score-20);updHud();yuck();organStinger(WAHWAH);shakeT=.25;
+    floats.push({x:W/2,y:face.y-face.w*1.1,txt:'YUCK! -20',t:0,col:'#8be36b',big:1});floats.push({x:W/2,y:face.y+face.w*1.2,txt:'You ate a '+P.name+'!',t:0,col:'#c6f0a8'});
+    for(let i=0;i<20;i++)parts.push({x:face.x,y:face.y,vx:rand(-260,260),vy:rand(-300,80),life:rand(.4,.8),max:.8,col:i%2?'#7fd16a':'#b9e88f',r:rand(2,5)});
+    cb.ball=null;cb.phase='wait';cb.next=t+1100;return;
+  }
+  if(fs&&!P.good){
+    score+=5;updHud();ping(2);floats.push({x:W/2,y:face.y-face.w*1.2,txt:'Dodged the '+P.name+'! +5',t:0,col:'#9fe0ff'});
+    cb.phase='drop';b.vx=rand(-200,200);b.vy=-300;return;
+  }
+  if(ate){
+    cb.streak++;combo=cb.streak;const pts=P.pts+20*(cb.streak-1);score+=pts;updHud();chomp();organStinger(FANFARE);
+    floats.push({x:face.x,y:face.y-face.w*.9,txt:(cb.type==='cheese'?'CHOMP!':'YUM!')+' +'+pts,t:0,col:'#ffc83d',big:1});
     if(cb.streak>1&&cb.streak%3===0)floats.push({x:W/2,y:H*.45,txt:cb.streak+' catches in a row!',t:0,col:'#ff9f1c',big:1});
     for(let i=0;i<18;i++)parts.push({x:face.x,y:face.y,vx:rand(-260,260),vy:rand(-300,50),life:rand(.3,.7),max:.7,col:i%3?'#f7931e':'#ffd27a',r:rand(2,5)});
     cb.ball=null;cb.phase='wait';cb.next=t+900;
@@ -398,6 +428,20 @@ function resolveCatch(t){
 // ----- cheese ball drawing -----
 function txt(s,x,y,size,col){ctx.font=`${size}px Bungee, Impact, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=6;ctx.strokeStyle='rgba(29,20,16,.8)';ctx.strokeText(s,x,y);ctx.fillStyle=col;ctx.fillText(s,x,y)}
 function circ(x,y,r,col){ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,Math.max(0,r),0,7);ctx.fill()}
+function drawThing(type,x,y,r,rot){if(r<=0)return;if(!THINGS[type])return drawCheese(x,y,r,rot);ctx.save();ctx.translate(x,y);ctx.rotate(rot||0);ctx.scale(r,r);ctx.lineCap='round';ctx.lineJoin='round';THINGS[type]();ctx.restore()}
+function stink(x){ctx.strokeStyle='rgba(127,209,106,.9)';ctx.lineWidth=.08;for(const dx of[-.25,.15]){ctx.beginPath();ctx.moveTo(x+dx,-.9);ctx.bezierCurveTo(x+dx+.2,-1.05,x+dx-.2,-1.2,x+dx,-1.4);ctx.stroke()}}
+const THINGS={
+  popcorn(){U.c(0,0,1.05,'rgba(0,0,0,.15)');U.c(-.35,.1,.5,'#fffbea');U.c(.3,.15,.5,'#fff6d8');U.c(0,-.3,.55,'#fffdf2');U.c(.1,.38,.42,'#fff3cc');U.c(-.1,-.1,.15,'#f7d774');U.c(.35,.25,.12,'#f2c94c')},
+  pretzel(){ctx.strokeStyle='#9c5a1e';ctx.lineWidth=.34;ctx.beginPath();ctx.arc(-.38,-.12,.48,0,7);ctx.moveTo(.86,-.12);ctx.arc(.38,-.12,.48,0,7);ctx.moveTo(-.7,.72);ctx.lineTo(.25,.05);ctx.moveTo(.7,.72);ctx.lineTo(-.25,.05);ctx.stroke();for(const [x,y] of[[-.6,-.4],[.5,-.5],[-.2,-.55],[.7,0],[-.75,.1]])U.r(x,y,.09,.09,'#fff')},
+  peanut(){U.e(0,-.35,.45,.52,'#d9b07a');U.e(0,.38,.5,.55,'#d9b07a');ctx.fillStyle='#b8894f';for(let i=0;i<9;i++){ctx.beginPath();ctx.arc(((i*37)%7-3)*.1,((i*53)%13-6)*.11,.05,0,7);ctx.fill()}},
+  hotdog(){U.e(0,.05,1,.42,'#e3a95c');U.e(0,-.05,1.12,.26,'#b5452f');ctx.strokeStyle='#ffd21f';ctx.lineWidth=.09;ctx.beginPath();for(let i=0;i<=8;i++)ctx.lineTo(-.8+i*.2,-.08+(i%2?.12:-.08));ctx.stroke()},
+  fish(){U.l(-.6,0,-1.15,0,.1,'#eee');for(const x of[-.75,-.95])U.l(x,-.25,x,.25,.06,'#eee');U.e(.1,0,.8,.65,'#8fa9b8');U.e(.2,.15,.55,.35,'#b9cbd5');U.p([.9,-.2,.55,0,.9,.22],'#6a2a2a');ctx.strokeStyle='#5f7a8a';ctx.lineWidth=.07;ctx.beginPath();ctx.arc(-.2,0,.45,-1,1);ctx.stroke();U.c(.38,-.25,.19,'#fff');U.l(.3,-.33,.46,-.17,.05,'#111');U.l(.46,-.33,.3,-.17,.05,'#111');stink(-.2)},
+  apple(){U.c(0,.05,.82,'#8a7a2a');U.c(-.25,-.15,.25,'#a59440');U.c(-.3,.3,.18,'#5a4a1a');U.c(.32,-.2,.14,'#5a4a1a');U.c(.2,.45,.1,'#5a4a1a');U.l(0,-.7,.12,-1,.1,'#4a3a1a');U.l(.45,0,.95,-.35,.2,'#f29aa8');U.c(.95,-.35,.14,'#f29aa8');U.c(.98,-.4,.035,'#111');stink(-.3)},
+  sneaker(){U.r(-1,.25,2,.32,'#f2f2f2',.12);U.p([-1,.28,-.95,-.4,-.25,-.5,.1,-.1,.95,.05,1,.28],'#5b7fa6');U.e(.75,.15,.25,.15,'#f2f2f2');for(let i=0;i<4;i++)U.l(-.55+i*.15,-.38+i*.05,-.35+i*.15,-.3+i*.05,.06,'#fff');U.l(-.1,-.1,.1,.45,.05,'#fff');U.l(-.1,-.1,-.3,.5,.05,'#fff');U.c(-.6,.0,.08,'#3e5a7a');stink(.2)},
+  sock(){U.p([-.4,-1,.25,-1,.25,.2,.95,.35,.95,.8,-.2,.8,-.4,.5],'#e3ebcf');U.r(-.4,-1,.65,.22,'#7aa35a');U.r(-.4,-.7,.65,.08,'#7aa35a');U.e(.8,.57,.18,.22,'#c9d6a8');U.c(-.1,.1,.08,'#a7b78a');U.c(.4,.55,.07,'#a7b78a');stink(.6)},
+  onion(){U.e(0,.15,.75,.75,'#c98a3a');U.p([-.3,-.45,.3,-.45,0,-1.05],'#c98a3a');ctx.strokeStyle='#a8692a';ctx.lineWidth=.06;for(const k of[.3,.55]){ctx.beginPath();ctx.ellipse(0,.15,.75*k,.75,0,0,7);ctx.stroke()}for(const dx of[-.15,0,.15])U.l(dx,.88,dx*1.6,1.08,.05,'#e8d3a0');U.c(-.3,-.1,.12,'rgba(255,230,170,.5)')},
+  bug(){for(const y of[-.35,.05,.45]){U.l(-.5,y,-1,y-.15,.07,'#111');U.l(.5,y,1,y-.15,.07,'#111')}U.l(-.15,-1,-.45,-1.35,.05,'#111');U.l(.15,-1,.45,-1.35,.05,'#111');U.e(0,0,.65,.85,'#2f5d3a');U.l(0,-.75,0,.85,.05,'#1a3a22');U.c(-.3,.2,.1,'#5f9a6a');U.c(.32,-.2,.09,'#5f9a6a');U.c(0,-.85,.3,'#1f3a26');U.c(-.12,-.9,.07,'#fff');U.c(.12,-.9,.07,'#fff')}
+};
 function drawCheese(x,y,r,rot){
   if(r<=0)return;ctx.save();ctx.translate(x,y);ctx.rotate(rot||0);
   const gr=ctx.createRadialGradient(-r*.35,-r*.35,r*.1,0,0,r*1.1);gr.addColorStop(0,'#ffd27a');gr.addColorStop(.6,'#f7931e');gr.addColorStop(1,'#c95f00');
@@ -427,7 +471,7 @@ function drawPitcher(g,t){
   const a=pitcherArm(t),sh=shoulder(g),hp=handPos(g,a);
   ctx.strokeStyle='#2f6fd6';ctx.lineWidth=s*.1;ctx.beginPath();ctx.moveTo(sh.x,sh.y);ctx.lineTo(hp.x,hp.y);ctx.stroke();
   circ(hp.x,hp.y,s*.06,'#f2c29b');
-  if(cb.phase==='windup'||cb.phase==='wait')drawCheese(hp.x,hp.y-s*.03,s*.06,0);
+  if(cb.phase==='windup')drawThing(cb.type,hp.x,hp.y-s*.03,s*.07*(PT[cb.type].sz||1),0);
 }
 function drawBatter(g,t){
   const s=g.s*1.25,x=g.px-g.s*.6,y=g.py+g.s*.12;ctx.lineCap='round';
@@ -454,7 +498,6 @@ function drawCheeseScene(t){
   if(mode==='play'&&cb.phase==='down'&&t-face.last<500){
     const q=(t-cb.t0)/DOWN,pulse=1+.08*Math.sin(t/90);
     ctx.save();ctx.setLineDash([8,8]);ctx.lineWidth=4;ctx.strokeStyle=face.open?'#7dff7a':'#ffc83d';ctx.beginPath();ctx.arc(face.x,face.y,face.w*.75*pulse,0,7);ctx.stroke();ctx.restore();
-    if(!face.open&&q>.2)txt('OPEN WIDE!',face.x,face.y-face.w*1.4,26,'#ffc83d');
   }
   drawBatter(g,t);
   if(mode==='play'&&t-finger.seenAt<300)circ(finger.sx,finger.sy,9,'rgba(255,200,61,.9)');
@@ -462,6 +505,7 @@ function drawCheeseScene(t){
 function crack(){if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='highpass';f.frequency.value=1500;env(g,t,.9,.09);s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+.12);
   const o=ac.createOscillator(),g2=ac.createGain();o.type='square';o.frequency.setValueAtTime(1100,t);o.frequency.exponentialRampToValueAtTime(500,t+.06);env(g2,t,.15,.07);o.connect(g2).connect(master);o.start(t);o.stop(t+.08)}
 function cheer(){if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;s.loop=true;f.type='bandpass';f.frequency.value=1100;f.Q.value=.6;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.14,t+.35);g.gain.exponentialRampToValueAtTime(.001,t+1.8);s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+1.85)}
+function yuck(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(70,t+.45);env(g,t,.25,.5);o.connect(g).connect(master);o.start(t);o.stop(t+.52)}
 function chomp(){if(!ac)return;for(const d of [0,.13]){const t=ac.currentTime+d,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='lowpass';f.frequency.value=900;env(g,t,.6,.09);s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+.11)}ping(6)}
 
 // ---------- wizard zap mode ----------
@@ -835,7 +879,7 @@ function draw(t){
   ctx.save();
   if(shakeT>0)ctx.translate(rand(-5,5),rand(-5,5));
   if(game==='cheese')drawCheeseScene(t);else if(game==='wizard')drawWizScene(t);else ctx.drawImage(bg,0,0,W,H);
-  if(game==='cheese'&&cb.ball&&mode==='play')drawCheese(cb.ball.x,cb.ball.y,cb.ball.r,cb.ball.rot);
+  if(game==='cheese'&&cb.ball&&mode==='play')drawThing(cb.type,cb.ball.x,cb.ball.y,cb.ball.r,cb.ball.rot);
   if(can&&game==='can'){ctx.fillStyle='rgba(0,0,0,.18)';const s=clamp(1-(H*.97-can.y)/H,.2,1);ctx.beginPath();ctx.ellipse(can.x,H*.965,can.w*.6*s,can.w*.14*s,0,0,7);ctx.fill();drawCan(can)}
   for(const p of parts){ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()}
   ctx.globalAlpha=1;ctx.textAlign='center';ctx.textBaseline='middle';
