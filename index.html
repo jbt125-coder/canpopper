@@ -15,10 +15,23 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block}
 #hud{position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:14px;right:14px;display:flex;justify-content:space-between;pointer-events:none;font-family:Bungee,Impact,sans-serif;text-shadow:0 3px 0 rgba(0,0,0,.5)}
 #hud div{text-align:center}#hud small{display:block;font-size:12px;opacity:.9}#hud b{font-size:30px;line-height:1;font-weight:400}
 #combo b{color:var(--gold)}
-#cogBtn{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:12px;min-width:0;width:48px;height:48px;padding:0;border-radius:50%;font-size:26px;line-height:48px;background:rgba(255,244,220,.16);color:var(--cream);box-shadow:none;z-index:2}
+#cogBtn{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:12px;min-width:0;width:48px;height:48px;padding:0;border-radius:50%;font-size:26px;line-height:48px;background:rgba(255,244,220,.16);color:var(--cream);box-shadow:none;z-index:3}
 #cogBtn:active{transform:none}
 #menu>h1{margin-top:auto;padding-top:40px}
-#cogPanel{display:none;z-index:3;background:rgba(29,20,16,.96)}
+.and{margin:-4px 0 18px;font:400 clamp(18px,5.5vw,26px)/1.1 Bungee,Impact,sans-serif;color:var(--cream)}
+.and span{color:#ff5a5a;text-shadow:0 0 12px rgba(255,90,90,.7);letter-spacing:1px}
+button.big{font-size:26px;padding:18px 30px;min-width:260px}
+.screen h2{margin:0;font:400 28px Bungee,Impact,sans-serif;color:var(--gold)}
+button.pick{display:flex;flex-direction:column;align-items:center;gap:4px;width:min(340px,100%)}
+button.pick small{font:800 13px Nunito,system-ui,sans-serif;opacity:.9;text-transform:none}
+button.wiz.hard{background:#5b2aa8;box-shadow:0 5px 0 #331466}
+.howcard{max-width:380px;width:100%;text-align:left;background:rgba(255,244,220,.08);border-radius:14px;padding:10px 14px}
+.howcard h3{margin:0;font:400 18px Bungee,Impact,sans-serif;color:var(--gold)}
+.howcard ul{margin:6px 0 0;padding-left:18px}.howcard li{margin:4px 0;font-size:15px}
+#cogBtn{display:block}
+#status{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:5;margin:0;padding:10px 14px;border-radius:12px;background:rgba(0,0,0,.85);text-align:center}
+#status:empty{display:none}
+#cogPanel{display:none;z-index:4;background:rgba(29,20,16,.96)}
 #cogPanel h2{margin:0;font:400 28px Bungee,Impact,sans-serif;color:var(--gold)}
 #cogPanel .card{max-width:360px;text-align:left;background:rgba(255,244,220,.08);border-radius:14px;padding:12px 14px}
 #cogPanel .card p{margin:6px 0 0;font-size:14px;opacity:.9}
@@ -79,56 +92,94 @@ input[type=range]{width:100%;accent-color:#ffc83d;height:30px}
   <div id="trig"><i id="trigBar"></i><s id="tFire"></s><s id="tCock"></s></div>
 </div>
 
+<button id="cogBtn" aria-label="Settings">⚙</button>
 <div id="menu" class="screen">
-  <button id="cogBtn" aria-label="Sound settings">⚙</button>
   <h1>Can Popper</h1>
-  <div id="result" hidden><small>Final score</small><b id="final">0</b><small id="bestLine"></small></div>
-  <button id="vidBtn" hidden>Save / share video</button>
-  <p class="sub" id="tagline">Keep the can in the air with your finger gun.</p>
-  <ul class="how">
+  <p class="and">and other <span>VIDEO</span> Games</p>
+  <button id="startBtn" class="big">Start</button>
+  <button id="howBtn" class="alt">How to play</button>
+</div>
+
+<div id="choose" class="screen" style="display:none">
+  <h2>Choose your game</h2>
+  <button class="pick" data-g="can">Can Popper<small>Keep the can in the air with your finger gun</small></button>
+  <button class="pick cheese" data-g="cheese">Cheese Ball Homers<small>Hit home runs and catch them in your mouth. Always uses the camera.</small></button>
+  <button class="pick wiz" data-g="wizard">Wizard Zap: Easy<small>Zap the things in the evil color</small></button>
+  <button class="pick wiz hard" data-g="wizhard">Wizard Zap: Hard<small>Color, symbol and symbol color, plus a cafeteria round</small></button>
+  <p class="tip" id="camNote"></p>
+  <button class="alt back">Back</button>
+</div>
+
+<div id="howScreen" class="screen" style="display:none">
+  <h2>How to play</h2>
+  <div class="howcard"><h3>Getting set up</h3><ul>
+    <li>Prop the phone up and stand about an arm's length back.</li>
+    <li>Keep the light in front of you, not behind you.</li>
+    <li>Tap <b>⚙</b> on the title screen to turn the camera on or off, record a video of your game (with your voice), and change sound options.</li>
+    <li>With the camera off, you play Can Popper and Wizard Zap by tapping the screen.</li></ul></div>
+  <div class="howcard"><h3>Can Popper</h3><ul>
     <li><b>Aim</b> with the tip of your pointer finger.</li>
-    <li><b>Shoot</b> by dropping your thumb down onto your hand, like a hammer. Raise it again to reload.</li>
+    <li><b>Shoot</b> by dropping your thumb down onto your hand, like a hammer. Lift it a little to reload.</li>
     <li><b>Combo:</b> every hit before the can lands is worth more points.</li>
-  </ul>
-  <p class="tip">Prop the phone up, stand about an arm's length back, and keep the light in front of you, not behind you.</p>
-  <label class="chk recRow"><input id="recordChk" type="checkbox"> Record my game as a video (camera view and sound included; save or share it when the game ends)</label>
-  <label class="chk recRow" id="micRow"><input id="micChk" type="checkbox"> Include my voice from the microphone in the video</label>
-  <button id="camBtn">Play with camera</button>
-  <button id="tapBtn" class="alt">Play with taps</button>
-  <p class="new"><b>Cheese Ball Homers:</b> a different game. Flick your finger to smack the pitch out of the park, then catch it in your mouth as it comes down at you. Eat the cheese balls, popcorn, pretzels, peanuts and hot dogs. Keep your mouth shut for the yucky stuff: fish heads, rotten apples, old sneakers, stinky socks, raw onions and bugs! Needs the camera to see your face and hand.</p>
-  <button id="cheeseBtn" class="cheese">Play Cheese Ball</button>
-  <p class="new"><b style="color:#c9a8ff">Wizard Zap:</b> 5 magic rounds of 45 seconds. Zap only the evil things you're told to, and leave the visiting friends alone. You have 3 hearts. Point to aim, hold on a target until the ring fills, then flick your hand to zap.</p>
-  <button id="wizBtn" class="wiz">Play Wizard Zap</button>
-  <button id="wizTapBtn" class="alt">Wizard Zap with taps</button>
-  <details>
-    <summary>Settings</summary>
+    <li><b>Rapid fire</b> (in ⚙): hold your thumb down, or a finger on the screen, to keep shooting.</li></ul></div>
+  <div class="howcard"><h3>Cheese Ball Homers</h3><ul>
+    <li><b>Swing:</b> flick your finger (or tap the screen) while the pitch is coming. Every hit is a home run.</li>
+    <li><b>Catch:</b> the ball comes down at your face. Open your mouth to eat it.</li>
+    <li><b>Eat these:</b> cheese balls 30, popcorn 40, pretzels 50, peanuts 50, hot dogs 60, plus a bonus for catches in a row.</li>
+    <li><b>Keep your mouth shut for these:</b> fish heads, rotten apples, old sneakers, stinky socks, raw onions and bugs. Eating one is −20; dodging one is +5.</li>
+    <li><b>3 innings:</b> each one is faster, with up to 2 and then 3 things in the air. After each inning the scoreboard lets you continue or stop and save your video.</li></ul></div>
+  <div class="howcard"><h3>Wizard Zap: Easy</h3><ul>
+    <li>5 magic rounds of 45 seconds. Each round tells you the evil color: zap only the flying things in that color.</li>
+    <li>Leave the visiting friends alone, even when they wear the evil color. Zapping the wrong thing costs a heart and 25 points. You have 3 hearts.</li>
+    <li><b>Camera:</b> point to aim, hold on a target until the ring fills, then flick your hand to zap. <b>Taps:</b> tap the evil ones.</li></ul></div>
+  <div class="howcard"><h3>Wizard Zap: Hard</h3><ul>
+    <li>Every flying thing wears a badge with a symbol (heart, star, lightning bolt, moon, diamond or clover) in its own color.</li>
+    <li>Only the exact match is evil, for example a <b>yellow</b> potion with an <b>orange heart</b>. A yellow potion with a red heart, or with an orange star, is innocent.</li>
+    <li><b>Round 6, the Cafeteria:</b> students of every kind (elves, dwarves, orcs, gnomes and more) wear the same uniform. Find the ones with the evil symbol on their hat.</li></ul></div>
+  <button class="alt back">Back</button>
+</div>
+
+<div id="over" class="screen" style="display:none">
+  <h2 id="overGame">Game over</h2>
+  <div id="result"><small>Final score</small><b id="final">0</b><small id="bestLine"></small></div>
+  <button id="vidBtn" hidden>Save / share video</button>
+  <button id="againBtn">Play again</button>
+  <button id="otherBtn" class="alt">Choose another game</button>
+  <button id="titleBtn" class="alt">Title screen</button>
+</div>
+
+<div id="cogPanel" class="screen" role="dialog" aria-label="Settings">
+  <h2>Settings</h2>
+  <div class="card"><b>Camera and recording</b>
+    <label class="chk"><input id="camChk" type="checkbox"> Use the camera (turn off to play by tapping the screen)</label>
+    <p>Cheese Ball Homers always uses the camera.</p>
+    <label class="chk"><input id="recordChk" type="checkbox"> Record my game as a video (save or share it when the game ends)</label>
+    <label class="chk" id="micRow"><input id="micChk" type="checkbox"> Microphone on: put my voice in the video</label>
+  </div>
+  <div class="card"><b>Sound</b>
+    <label class="chk"><input id="loudChk" type="checkbox"> Game sounds play even when my phone is on silent</label>
+    <p>Safari mutes game sounds when the iPhone's silent switch is on, so a screen recording would have no game audio. Leave this on to fix that.</p>
+    <label class="chk"><input id="organChk" type="checkbox"> Ballpark organ music in Cheese Ball</label>
+  </div>
+  <div class="card"><b>Using the iPhone's own screen recording?</b>
+    <p>To record your voice too: open Control Center, press and hold the Screen Recording button, tap <b>Microphone</b> so it says On, then start recording. A web page can't switch that on for you.</p>
+  </div>
+  <div class="card"><b>Can Popper</b>
     <label for="reach">Aim reach (how far the crosshair moves): <span id="reachV"></span></label>
     <input id="reach" type="range" min="1.2" max="2.8" step="0.1">
     <label for="trigS">Trigger sensitivity: <span id="trigV"></span></label>
     <input id="trigS" type="range" min="0.18" max="0.48" step="0.02">
-    <label for="secs">Round length (seconds): <span id="secsV"></span></label>
-    <input id="secs" type="range" min="30" max="120" step="15">
     <label for="hitS">Hit area (how close counts as a hit): <span id="hitV"></span></label>
     <input id="hitS" type="range" min="1" max="3" step="1">
     <label class="chk"><input id="rapid" type="checkbox"> Rapid fire: a small thumb flick reloads, and holding the thumb down (or a finger on the screen) keeps shooting</label>
-  </details>
-  <p id="status"></p>
-</div>
-
-<div id="cogPanel" class="screen" role="dialog" aria-label="Sound settings">
-  <h2>Sound</h2>
-  <div class="card">
-    <label class="chk"><input id="loudChk" type="checkbox"> Game sounds play even when my phone is on silent</label>
-    <p>Safari mutes game sounds when the iPhone's silent switch is on, so a screen recording would have no game audio. Leave this on to fix that.</p>
   </div>
-  <div class="card"><label class="chk"><input id="organChk" type="checkbox"> Ballpark organ music in Cheese Ball</label></div>
-  <div class="card">
-    <b>Using the iPhone's own screen recording?</b>
-    <p>To record your voice too: open Control Center, press and hold the Screen Recording button, tap <b>Microphone</b> so it says On, then start recording. A web page can't switch that on for you.</p>
-    <p>Or use <b>Record my game as a video</b> on the start screen: it records the game, the game sounds and your voice.</p>
+  <div class="card"><b>Round length</b>
+    <label for="secs">Can Popper rounds and Cheese Ball innings (seconds): <span id="secsV"></span></label>
+    <input id="secs" type="range" min="30" max="120" step="15">
   </div>
   <button id="cogClose">Done</button>
 </div>
+<p id="status"></p>
 <audio id="unmute" loop playsinline src="data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA=="></audio>
 <script type="module">
 {
@@ -141,8 +192,8 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a)
 
 // ---------- settings ----------
 const store={get(k,d){try{const v=localStorage.getItem('canpop_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('canpop_'+k,JSON.stringify(v))}catch(e){}}};
-const S={reach:store.get('reach',1.8),fire:store.get('fire',0.3),secs:store.get('secs',45),rapid:store.get('rapid',false),hit:store.get('hit',2),organ:store.get('organ',true),record:store.get('record',false),mic:store.get('mic',true),loud:store.get('loud',true)};
-for(const k of['organ','record','mic','loud']){const el=$(k+'Chk');el.checked=S[k];el.onchange=()=>{S[k]=el.checked;store.set(k,S[k]);if(!S.record||!S.mic)stopMic();if(k==='loud')setLoud();$('micRow').style.opacity=S.record?1:.5}}
+const S={reach:store.get('reach',1.8),fire:store.get('fire',0.3),secs:store.get('secs',45),rapid:store.get('rapid',false),hit:store.get('hit',2),organ:store.get('organ',true),record:store.get('record',false),mic:store.get('mic',true),loud:store.get('loud',true),cam:store.get('cam',true)};
+for(const k of['organ','record','mic','loud','cam']){const el=$(k+'Chk');el.checked=S[k];el.onchange=()=>{S[k]=el.checked;store.set(k,S[k]);if(!S.record||!S.mic)stopMic();if(k==='loud')setLoud();$('micRow').style.opacity=S.record?1:.5}}
 $('micRow').style.opacity=S.record?1:.5;
 let best=store.get('best',0);
 function bindRange(id,key,lab,fmt){const el=$(id);el.value=S[key];const show=()=>{$(lab).textContent=fmt(S[key])};show();el.oninput=()=>{S[key]=+el.value;store.set(key,S[key]);show();markTrig()}}
@@ -223,22 +274,16 @@ async function startRound(){
   if(game==='cheese')cheeseReset();
   $('comboL').textContent=game==='cheese'?'Catch streak':game==='wizard'?'Hearts':'Combo';$('timeL').textContent=game==='cheese'?'Inning 1':'Time';
   if(game==='wizard')wizReset();
-  mode='play';$('menu').style.display='none';updHud();
+  mode='play';show(null);updHud();
   startRec();if(game==='cheese')organStart();
   if(game!=='wizard')floats.push({x:W/2,y:H*.45,txt:'Ready!',t:0,col:'#ffc83d',big:1});
 }
 function endRound(reason){
   stopRec();organStop();
   mode='over';can=null;cb.ball=null;
-  const bk=game==='cheese'?'best_cheese':game==='wizard'?'best_wizard':'best';let b=store.get(bk,0);if(score>b){b=score;store.set(bk,b)}if(game==='can')best=b;
-  $('final').textContent=score;$('bestLine').textContent=(reason?reason+' · ':'')+'Best: '+b;$('result').hidden=false;$('tagline').hidden=true;
-  const isCan=game==='can',isWiz=game==='wizard';
-  $('camBtn').textContent=isCan?(useCam?'Play again':'Play with camera'):'Play Can Popper';
-  $('tapBtn').textContent=isCan?(useCam?'Switch to taps':'Play again with taps'):'Play Can Popper with taps';
-  $('cheeseBtn').textContent=game==='cheese'?'Play Cheese Ball again':'Play Cheese Ball';
-  $('wizBtn').textContent=isWiz&&useCam?'Play Wizard Zap again':'Play Wizard Zap';
-  $('wizTapBtn').textContent=isWiz&&!useCam?'Play Wizard Zap again with taps':'Wizard Zap with taps';
-  $('menu').style.display='flex';
+  const bk=game==='cheese'?'best_cheese':game==='wizard'?(wiz.hard?'best_wizard_hard':'best_wizard'):'best';let b=store.get(bk,0);if(score>b){b=score;store.set(bk,b)}if(game==='can')best=b;
+  $('final').textContent=score;$('bestLine').textContent=(reason?reason+' · ':'')+'Best: '+b;
+  $('overGame').textContent=GAME_NAMES[lastPick]||'Game over';show('over');
 }
 function updHud(){$('score').textContent=score;$('comboN').textContent=game==='wizard'?'♥'.repeat(Math.max(0,wiz.hearts))+'♡'.repeat(Math.max(0,HEARTS-wiz.hearts)):'x'+combo;$('time').textContent=Math.ceil(timeLeft)}
 
@@ -518,6 +563,7 @@ function drawBoard(t){
 }
 
 // ----- cheese ball drawing -----
+function fitF(strs,size,maxw){ctx.font=`${size}px Bungee, Impact, sans-serif`;const m=Math.max(...strs.map(s=>ctx.measureText(s).width));return m>maxw?size*maxw/m:size}
 function txt(s,x,y,size,col){ctx.font=`${size}px Bungee, Impact, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=6;ctx.strokeStyle='rgba(29,20,16,.8)';ctx.strokeText(s,x,y);ctx.fillStyle=col;ctx.fillText(s,x,y)}
 function circ(x,y,r,col){ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,Math.max(0,r),0,7);ctx.fill()}
 function drawThing(type,x,y,r,rot){if(r<=0)return;if(!THINGS[type])return drawCheese(x,y,r,rot);ctx.save();ctx.translate(x,y);ctx.rotate(rot||0);ctx.scale(r,r);ctx.lineCap='round';ctx.lineJoin='round';THINGS[type]();ctx.restore()}
@@ -609,10 +655,12 @@ const WIZ_ROUNDS=[
   {name:'The Potion Lab',item:'potion',plural:'potions'},
   {name:'The Enchanted Forest',item:'mushroom',plural:'mushrooms'},
   {name:'The Great Hall',item:'candle',plural:'candles'},
-  {name:'The Tower at Night',item:'broom',plural:'broomsticks'}];
+  {name:'The Tower at Night',item:'broom',plural:'broomsticks'},
+  {name:'The Cafeteria',item:'student',plural:'students'}];
 const WCOL=[['red','#e23a32'],['blue','#3b7be0'],['green','#2fb052'],['yellow','#f5c518'],['purple','#9b4fd6'],['orange','#f2811d'],['pink','#f06fb0']];
 const ROUND_SECS=45,LOCK_S=.3,LOCK_HOLD=1300,WIZ_FLICK=3.5,STILL=1.1,HEARTS=3;
-const wiz={round:0,phase:'intro',t0:0,evil:0,cols:[],ents:[],hearts:HEARTS,streak:0,nextItem:0,nextFriend:0,lock:null,fill:0,speed:0,flickT:-9,zaps:[],under:null,bg:null,bgKey:'',f:{x:0,y:0,t:0,ok:false},lastFriend:[]};
+const wiz={round:0,phase:'intro',t0:0,evil:0,cols:[],ents:[],hearts:HEARTS,streak:0,nextItem:0,nextFriend:0,lock:null,fill:0,speed:0,flickT:-9,zaps:[],under:null,bg:null,bgKey:'',f:{x:0,y:0,t:0,ok:false},lastFriend:[],hard:false,esym:0,escol:0};
+const wizN=()=>wiz.hard?6:5;
 const wizS=()=>clamp(Math.min(W,H)*.14,50,92);
 const _sh=new Map();
 function shade(hex,k){const key=hex+k;if(_sh.has(key))return _sh.get(key);const n=parseInt(hex.slice(1),16),f=v=>Math.round(clamp(v*k,0,255)),o=`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`;_sh.set(key,o);return o}
@@ -664,7 +712,61 @@ function iPotion(c,t,e){U.r(-.07,-.42,.14,.1,'#a5713a',.02);U.r(-.09,-.33,.18,.1
 function iMush(c,t,e){ctx.translate(0,Math.sin(t*3+e.ph)*.03);U.r(-.1,-.02,.2,.32,'#f3ead2',.07);U.eyes(0,.1,.045,.025,.8);ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(-.38,.03);ctx.quadraticCurveTo(-.38,-.38,0,-.38);ctx.quadraticCurveTo(.38,-.38,.38,.03);ctx.closePath();ctx.fill();for(const [x,y,r] of[[-.16,-.13,.055],[.08,-.24,.05],[.2,-.07,.045]])U.c(x,y,r,'rgba(255,255,255,.85)')}
 function iCandle(c,t,e){const fl=1+Math.sin(t*20+e.ph)*.12,g=ctx.createRadialGradient(0,-.3,0,0,-.3,.3);g.addColorStop(0,'rgba(255,220,120,.5)');g.addColorStop(1,'rgba(255,220,120,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,-.3,.3,0,7);ctx.fill();U.r(-.13,-.18,.26,.52,c,.03);U.e(-.05,-.14,.045,.09,shade(c,1.3));U.l(0,-.18,0,-.24,.015,'#222');U.e(0,-.32,.05,.1*fl,'#ffb52e');U.e(0,-.3,.025,.05*fl,'#fff6c0');U.r(-.17,.32,.34,.05,'#c9a24a',.02)}
 function iBroom(c){U.l(-.55,0,.2,0,.05,'#8b5a2b');U.p([.15,-.06,.55,-.22,.62,0,.55,.22,.15,.06],c);ctx.strokeStyle=shade(c,.6);ctx.lineWidth=.015;for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(.2,i*.015);ctx.lineTo(.57,i*.08);ctx.stroke()}U.r(.12,-.08,.06,.16,'#d9b45a',.02)}
-const ITEMS={book:iBook,potion:iPotion,mushroom:iMush,candle:iCandle,broom:iBroom},ISCALE={book:1,potion:1,mushroom:1,candle:1.2,broom:1.35};
+// ----- hard mode: badge symbols (drawn about 1 unit across) -----
+function sHeart(c){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(0,.8);ctx.bezierCurveTo(-1.1,0,-.8,-.95,0,-.38);ctx.bezierCurveTo(.8,-.95,1.1,0,0,.8);ctx.fill()}
+function sStar(c){const pts=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?.4:.95;pts.push(Math.cos(a)*r,Math.sin(a)*r+.05)}U.p(pts,c)}
+function sBolt(c){U.p([.2,-.9,-.55,.12,-.05,.12,-.25,.9,.55,-.18,.05,-.18,.3,-.9],c)}
+function sMoon(c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(0,0,.82,0,7);ctx.arc(.38,-.22,.66,0,7,true);ctx.fill('evenodd')}
+function sDiamond(c){U.p([0,-.92,.62,0,0,.92,-.62,0],c)}
+function sClover(c){for(const [x,y] of[[0,-.38],[-.38,.02],[.38,.02]])U.c(x,y,.36,c);U.l(0,.1,.18,.85,.16,c)}
+const SYMS=[{n:'heart',d:sHeart},{n:'star',d:sStar},{n:'lightning bolt',d:sBolt},{n:'moon',d:sMoon},{n:'diamond',d:sDiamond},{n:'clover',d:sClover}];
+const SIMCOL={0:[5,6],1:[4,2],2:[1,3],3:[5,2],4:[1,6],5:[0,3],6:[0,4]};
+function badge(sym,scol,r){U.c(0,0,r*1.12,'#fff4dc');U.c(0,0,r,'#1d1430');ctx.save();ctx.scale(r*.78,r*.78);SYMS[sym].d(WCOL[scol][1]);ctx.restore()}
+// ----- hard mode: cafeteria students, all in the same uniform -----
+const NAVY='#26336f',NAVY2='#182152',TRIM='#e8c25a',HUMAN=['#f6cfa8','#e3b085','#c08552','#8d5a35','#5f3b22'];
+const RACES=[{n:'human'},{n:'elf',ears:'elf'},{n:'dwarf',beard:'#9a5524',w:1.15,h:.86},{n:'orc',skin:'#7aa65a',tusks:1},{n:'gnome',h:.8,nose:1,beard:'#eeeeee'},
+  {n:'halfling',h:.84,curls:'#6b3d1f'},{n:'goblin',skin:'#86c34f',ears:'gob',h:.84},{n:'tiefling',skin:'#c4526a',horns:1},{n:'dragonborn',skin:'#4c9a8a',snout:1},
+  {n:'catfolk',skin:'#e0a050',cat:1},{n:'troll',skin:'#8a9a86',w:1.15,h:1.06,tusks:1}];
+const CLASSES=['staff','sword','bow','lute','book','shield','wand'];
+function iStudent(c,t,e){const R=RACES[e.race||0],w=R.w||1,h=R.h||1,sk=R.skin||HUMAN[e.tone||0],st=Math.sin(t*10+e.ph)*.07,cl=CLASSES[e.cls||0];
+  ctx.translate(0,(1-h)*.45);ctx.scale(w,h);
+  if(cl==='staff'){U.l(.27,-.3,.27,.46,.04,'#8b5a2b');U.c(.27,-.33,.06,'#9ee6ff')}
+  if(cl==='bow'){ctx.strokeStyle='#8b5a2b';ctx.lineWidth=.035;ctx.beginPath();ctx.arc(.18,.12,.26,-1.1,1.1);ctx.stroke();U.l(.29,-.11,.29,.35,.01,'#eee')}
+  U.l(-.07,.3,-.07+st,.47,.07,'#3a2a1e');U.l(.07,.3,.07-st,.47,.07,'#3a2a1e');
+  U.p([-.14,-.04,.14,-.04,.23,.33,-.23,.33],NAVY);U.r(-.23,.28,.46,.05,TRIM,.02);U.p([-.07,-.04,.07,-.04,0,.07],'#f4f0e6');U.l(0,.03,0,.16,.03,TRIM);
+  U.l(-.15,.0,-.22+st*.4,.18,.065,NAVY2);U.l(.15,.0,.22,.16,.065,NAVY2);U.c(-.22+st*.4,.2,.04,sk);U.c(.22,.18,.04,sk);
+  if(cl==='sword'){U.l(.22,.17,.22,-.2,.035,'#cfd6de');U.l(.15,.12,.29,.12,.03,'#8a6a2a')}
+  if(cl==='lute'){U.e(.12,.2,.12,.1,'#b97a3c');U.c(.12,.2,.03,'#3a2410');U.l(.2,.14,.36,0,.03,'#7a4a20')}
+  if(cl==='book'){U.r(.1,.06,.16,.2,'#7a3a2a',.02);U.r(.12,.08,.03,.16,'#f4ecd8')}
+  if(cl==='shield'){U.c(-.2,.16,.12,'#8a8f96');U.c(-.2,.16,.08,'#a87a45')}
+  if(cl==='wand'){U.l(.22,.18,.34,.0,.025,'#5a3a1a');U.c(.34,0,.025,'#fff6a0')}
+  if(R.ears==='elf'){U.p([-.13,-.2,-.3,-.3,-.13,-.12],sk);U.p([.13,-.2,.3,-.3,.13,-.12],sk)}
+  if(R.ears==='gob'){U.p([-.12,-.21,-.36,-.26,-.12,-.1],sk);U.p([.12,-.21,.36,-.26,.12,-.1],sk)}
+  if(R.curls)for(const [x,y] of[[-.13,-.12],[.13,-.12],[-.14,-.03],[.14,-.03]])U.c(x,y,.05,R.curls);
+  U.c(0,-.16,.15,sk);
+  if(R.snout){U.e(0,-.08,.11,.07,sk);U.c(-.04,-.09,.012,'#1d4a40');U.c(.04,-.09,.012,'#1d4a40')}
+  U.eyes(0,-.18,.06,.032,.7);
+  if(R.cat){U.p([-.03,-.12,.03,-.12,0,-.09],'#f08aa0');for(const s of[-1,1])for(const dy of[-.01,.02])U.l(s*.05,-.1+dy,s*.17,-.12+dy*2,.008,'#3a2a1a')}
+  else if(!R.snout)U.smile(0,-.12,.045);
+  if(R.nose)U.c(0,-.13,.04,'#f2a08a');
+  if(R.beard)U.p([-.13,-.12,.13,-.12,.1,.02,0,.1,-.1,.02],R.beard);
+  if(R.tusks){U.p([-.07,-.06,-.04,-.06,-.055,-.12],'#fff8e0');U.p([.07,-.06,.04,-.06,.055,-.12],'#fff8e0')}
+  // the uniform hat
+  ctx.fillStyle=NAVY;ctx.beginPath();ctx.arc(0,-.25,.17,Math.PI,0);ctx.fill();U.e(0,-.25,.22,.045,NAVY2);U.r(-.17,-.31,.34,.035,TRIM,.01);
+  if(R.horns){U.p([-.13,-.32,-.25,-.48,-.08,-.38],'#3a1f2e');U.p([.13,-.32,.25,-.48,.08,-.38],'#3a1f2e')}
+  if(R.cat){U.p([-.16,-.3,-.18,-.5,-.05,-.38],sk);U.p([.16,-.3,.18,-.5,.05,-.38],sk)}
+}
+function studentName(e){const R=RACES[e.race];return(R.n==='human'?'':R.n+' ')+CLASSES[e.cls]+' student'}
+const ITEMS={book:iBook,potion:iPotion,mushroom:iMush,candle:iCandle,broom:iBroom,student:iStudent},ISCALE={book:1,potion:1,mushroom:1,candle:1.2,broom:1.35,student:1.3};
+// where the badge sits on each thing (unit space) and how big it is
+function badgeAt(e){if(e.type==='student'){const h=RACES[e.race].h||1;return[0,(1-h)*.45-.33*h,.12]}
+  return{book:[0,-.02,.2],potion:[0,.1,.18],mushroom:[0,-.2,.17],candle:[0,.08,.15],broom:[-.22,0,.13]}[e.type]}
+function isEvil(e){if(e.kind!=='item')return false;if(!wiz.hard)return e.col===wiz.evil;return(e.type==='student'||e.col===wiz.evil)&&e.sym===wiz.esym&&e.scol===wiz.escol}
+function evilText(){const R=WIZ_ROUNDS[wiz.round],cn=WCOL[wiz.evil][0].toUpperCase();if(!wiz.hard)return[`${cn} ${R.plural.toUpperCase()}`,''];
+  const sn=`${WCOL[wiz.escol][0].toUpperCase()} ${SYMS[wiz.esym].n.toUpperCase()}`;
+  return R.item==='student'?['STUDENTS WITH A',sn+' ON THE HAT']:[`${cn} ${R.plural.toUpperCase()}`,'WITH A '+sn]}
+function describe(e){const sy=wiz.hard&&e.sym!=null?` with a ${WCOL[e.scol][0]} ${SYMS[e.sym].n}`:'';
+  return e.type==='student'?`a ${studentName(e)}${sy}`:`a ${WCOL[e.col][0]} ${e.type}${sy}`}
 
 // ----- backgrounds -----
 function wizBg(){
@@ -689,10 +791,16 @@ function wizBg(){
     grad('#231a33','#120d1c');const n=Math.max(2,Math.round(W/150));for(let i=0;i<n;i++){const x=W*(i+.5)/n;arch(x,H*.08,Math.min(70,W/n*.5),H*.4,'#2a3f7a')}
     for(let i=0;i<n+1;i++){const x=W*i/n;g.fillStyle=i%2?'rgba(120,40,40,.6)':'rgba(40,60,120,.6)';g.beginPath();g.moveTo(x-14,H*.05);g.lineTo(x+14,H*.05);g.lineTo(x+14,H*.35);g.lineTo(x,H*.31);g.lineTo(x-14,H*.35);g.fill()}
     g.fillStyle='#3a2a1a';g.fillRect(0,H*.82,W,H*.05);g.fillStyle='#1a1222';g.fillRect(0,H*.87,W,H*.13);
-  }else{ // tower at night
+  }else if(r===4){ // tower at night
     grad('#0a0f2e','#2b1f5c');for(let i=0;i<90;i++){g.fillStyle=`rgba(255,255,230,${rand(.3,.9)})`;g.beginPath();g.arc(rand(0,W),rand(0,H*.8),rand(.6,1.8),0,7);g.fill()}
     g.fillStyle='#f3efd0';g.beginPath();g.arc(W*.78,H*.2,Math.min(W,H)*.08,0,7);g.fill();
     g.fillStyle='#0b0a18';g.fillRect(0,H*.84,W,H*.16);for(const [x,w,h] of[[.1,.12,.3],[.35,.08,.22],[.65,.1,.36],[.9,.12,.26]]){g.fillRect(W*x-W*w/2,H*(1-h),W*w,H*h);g.beginPath();g.moveTo(W*x-W*w*.65,H*(1-h));g.lineTo(W*x+W*w*.65,H*(1-h));g.lineTo(W*x,H*(1-h)-W*w*1.2);g.fill()}
+  }else{ // cafeteria
+    grad('#5b4a3a','#3a2e24');const tw=36;for(let y=0;y<H*.5;y+=tw)for(let x=(y/tw%2)*tw/2-tw;x<W;x+=tw){g.fillStyle=(x/tw+y/tw)%2<1?'#6d5c48':'#625240';g.fillRect(x+1,y+1,tw-2,tw-2)}
+    g.fillStyle='#2f3a6e';g.fillRect(0,H*.08,W,H*.05);for(let i=0;i<4;i++){g.fillStyle=['#a33','#2a6','#36a','#a83'][i];const x=W*(i+.5)/4;g.beginPath();g.moveTo(x-16,H*.13);g.lineTo(x+16,H*.13);g.lineTo(x+16,H*.25);g.lineTo(x,H*.22);g.lineTo(x-16,H*.25);g.fill()}
+    g.fillStyle='#8a8f96';g.fillRect(0,H*.44,W,H*.06);g.fillStyle='#b8bcc2';g.fillRect(0,H*.42,W,H*.025);for(let x=20;x<W;x+=70){g.fillStyle='#c9a24a';g.beginPath();g.ellipse(x,H*.425,18,5,0,0,7);g.fill()}
+    g.fillStyle='#7a5a3a';g.fillRect(0,H*.5,W,H*.5);for(const y of[H*.6,H*.77,H*.93]){g.fillStyle='#a2773f';g.fillRect(W*.04,y,W*.92,H*.035);g.fillStyle='#5a3f25';g.fillRect(W*.04,y+H*.035,W*.92,5);
+      for(let x=W*.1;x<W*.9;x+=60){g.fillStyle='#d8d4c8';g.fillRect(x,y+3,26,H*.02);g.fillStyle='#e2a03a';g.beginPath();g.arc(x+8,y+3+H*.01,4,0,7);g.fill()}}
   }
   g.fillStyle='rgba(0,0,0,.22)';g.fillRect(0,0,W,H);
   wiz.bg=c;wiz.bgKey=key;return c;
@@ -703,7 +811,9 @@ function wizReset(){wiz.hearts=HEARTS;wiz.streak=0;startWizRound(0)}
 function startWizRound(i){
   const now=performance.now();wiz.round=i;wiz.phase='intro';wiz.t0=now;wiz.ents=[];wiz.zaps=[];wiz.lock=null;wiz.fill=0;
   const pool=WCOL.map((_,k)=>k).sort(()=>Math.random()-.5);wiz.cols=pool.slice(0,Math.min(WCOL.length,4+i));wiz.evil=wiz.cols[0];
-  timeLeft=ROUND_SECS;$('timeL').textContent=`Round ${i+1}/5`;updHud();chime();
+  wiz.esym=(Math.random()*SYMS.length)|0;const sc=WCOL.map((_,k)=>k).filter(k=>k!==wiz.evil);wiz.escol=sc[(Math.random()*sc.length)|0];
+  if(wiz.hard&&WIZ_ROUNDS[i].item==='student')wiz.evil=wiz.escol;
+  timeLeft=ROUND_SECS;$('timeL').textContent=`Round ${i+1}/${wizN()}`;updHud();chime();
 }
 function wizUpdate(t,dt){
   const ph=wiz.phase;
@@ -712,11 +822,12 @@ function wizUpdate(t,dt){
     timeLeft-=dt;$('time').textContent=Math.max(0,Math.ceil(timeLeft));
     if(timeLeft<=0){wiz.phase='done';wiz.t0=t;for(const e of wiz.ents)e.dying=true}
     const r=wiz.round,live=wiz.ents.filter(e=>!e.dying),items=live.filter(e=>e.kind==='item'),fr=live.length-items.length;
-    if(t>wiz.nextItem&&items.length<4+r){spawnItem(!items.some(e=>e.col===wiz.evil));wiz.nextItem=t+rand(500,1100)-r*60}
-    if(t>wiz.nextFriend&&fr<2+Math.ceil(r/2)){spawnFriend();wiz.nextFriend=t+rand(2200,4200)-r*250}
+    const stu=WIZ_ROUNDS[r].item==='student';
+    if(t>wiz.nextItem&&items.length<Math.min(4+r,stu?7:9)){spawnItem(!items.some(isEvil));wiz.nextItem=t+rand(500,1100)-r*60}
+    if(!stu&&t>wiz.nextFriend&&fr<2+Math.ceil(r/2)){spawnFriend();wiz.nextFriend=t+rand(2200,4200)-r*250}
     wizLock(t,dt);
   }
-  if(wiz.phase==='done'&&t-wiz.t0>1900){if(wiz.round<4)startWizRound(wiz.round+1);else{endRound('You finished all 5 rounds!');return}}
+  if(wiz.phase==='done'&&t-wiz.t0>1900){if(wiz.round<wizN()-1)startWizRound(wiz.round+1);else{endRound(`You finished all ${wizN()} rounds!`);return}}
   if(wiz.phase==='over'&&t-wiz.t0>1900){endRound('Out of hearts!');return}
   for(let i=wiz.ents.length-1;i>=0;i--){const e=wiz.ents[i];e.age+=dt;
     if(e.dying){e.dieT=(e.dieT||0)+dt;e.pop=1+e.dieT*2;e.alpha=Math.max(0,1-e.dieT/.3);if(e.dieT>.3)wiz.ents.splice(i,1);continue}
@@ -728,15 +839,33 @@ function wizUpdate(t,dt){
   for(let i=wiz.zaps.length-1;i>=0;i--){wiz.zaps[i].t+=dt;if(wiz.zaps[i].t>.3)wiz.zaps.splice(i,1)}
 }
 function pathFrom(s,horiz,slow){
-  const spd=Math.min(W,H)*(.2+.06*wiz.round)*rand(.75,1.25)*(slow?.6:1);let x,y;const side=horiz?(Math.random()<.5?0:1):(Math.random()*3)|0;
+  const spd=Math.min(W,H)*(.2+.06*Math.min(wiz.round,4))*rand(.75,1.25)*(slow?.6:1)*(wiz.hard?1.08:1);let x,y;const side=horiz?(Math.random()<.5?0:1):(Math.random()*3)|0;
   if(side===0){x=-s;y=H*rand(.18,.7)}else if(side===1){x=W+s;y=H*rand(.18,.7)}else{x=W*rand(.1,.9);y=-s}
   const tx=W*rand(.2,.8),ty=H*rand(.22,.65);let dx=tx-x,dy=ty-y;const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;
   return{mode:'path',bx:x,by:y,x,y,vx:dx*spd,vy:dy*spd,nx:-dy,ny:dx,wa:horiz?s*rand(.1,.4):s*rand(.2,.9),wf:rand(1.5,3.5),flip:dx<0};
 }
 function spawnItem(forceEvil){
   const R=WIZ_ROUNDS[wiz.round],s=wizS()*ISCALE[R.item],others=wiz.cols.filter(k=>k!==wiz.evil);
+  if(wiz.hard){spawnHard(forceEvil,R,s*(R.item==='student'?1:1.12));return}
   const col=forceEvil||Math.random()<.42?wiz.evil:others[(Math.random()*others.length)|0];
   wiz.ents.push({kind:'item',type:R.item,col,size:s,age:0,ph:rand(0,6),alpha:1,pop:1,...pathFrom(s,R.item==='broom')});
+}
+// hard mode: a third are exact matches, many are look-alikes that differ in just one thing
+function spawnHard(forceEvil,R,s){
+  const pick=a=>a[(Math.random()*a.length)|0],stu=R.item==='student',other=(n,x)=>pick([...Array(n).keys()].filter(k=>k!==x));
+  let col=wiz.evil,sym=wiz.esym,scol=wiz.escol;const r=forceEvil?0:Math.random();
+  if(r>=.33&&r<.78){const what=pick(stu?['sym','scol','scol']:['col','sym','scol']);
+    if(what==='col')col=Math.random()<.7?pick(SIMCOL[wiz.evil]):other(WCOL.length,wiz.evil);
+    else if(what==='sym')sym=other(SYMS.length,wiz.esym);
+    else scol=Math.random()<.7?pick(SIMCOL[wiz.escol]):other(WCOL.length,wiz.escol);
+    if(scol===col&&!stu)scol=other(WCOL.length,col)}
+  else if(r>=.78){col=pick(wiz.cols);sym=(Math.random()*SYMS.length)|0;do{scol=(Math.random()*WCOL.length)|0}while(scol===col&&!stu)}
+  const e={kind:'item',type:R.item,col,sym,scol,size:s,age:0,ph:rand(0,6),alpha:1,pop:1};
+  if(stu){e.race=(Math.random()*RACES.length)|0;e.cls=(Math.random()*CLASSES.length)|0;e.tone=(Math.random()*HUMAN.length)|0;
+    const lane=pick([.36,.55,.74]),left=Math.random()<.5,spd=Math.min(W,H)*rand(.13,.24);
+    Object.assign(e,{mode:'path',bx:left?-s:W+s,by:H*lane,vx:left?spd:-spd,vy:0,nx:0,ny:1,wa:s*.03,wf:10,flip:!left});e.x=e.bx;e.y=e.by}
+  else Object.assign(e,pathFrom(s,R.item==='broom'));
+  wiz.ents.push(e);
 }
 function spawnFriend(){
   let type;do{type=(Math.random()*FRIENDS.length)|0}while(wiz.lastFriend.includes(type));wiz.lastFriend.push(type);if(wiz.lastFriend.length>6)wiz.lastFriend.shift();
@@ -781,15 +910,16 @@ function wizZap(x,y,e,now){
   if(!e){for(let i=0;i<8;i++)parts.push({x,y,vx:rand(-150,150),vy:rand(-150,150),life:.3,max:.3,col:'#c9a8ff',r:2});return}
   e.dying=true;
   const R=WIZ_ROUNDS[wiz.round],cn=WCOL[e.col][0];
-  if(e.kind==='item'&&e.col===wiz.evil){
-    wiz.streak++;const pts=10+5*Math.min(wiz.streak-1,8);score+=pts;ping(wiz.streak);
+  if(isEvil(e)){
+    wiz.streak++;const pts=Math.round((10+5*Math.min(wiz.streak-1,8))*(wiz.hard?1.5:1));score+=pts;ping(wiz.streak);
     floats.push({x:e.x,y:e.y-e.size*.6,txt:'+'+pts,t:0,col:wiz.streak>2?'#ffc83d':'#fff4dc'});
     if(wiz.streak%5===0)floats.push({x:W/2,y:H*.4,txt:wiz.streak+' zaps in a row!',t:0,col:'#c9a8ff',big:1});
     for(let i=0;i<18;i++)parts.push({x:e.x,y:e.y,vx:rand(-320,320),vy:rand(-380,160),life:rand(.3,.7),max:.7,col:i%2?WCOL[e.col][1]:'#ffe27a',r:rand(2,4.5)});
   }else{
     wiz.hearts--;wiz.streak=0;score=Math.max(0,score-25);buzz();shakeT=.3;
     floats.push({x:e.x,y:e.y-e.size*.7,txt:'-25',t:0,col:'#ff6b5e',big:1});
-    floats.push({x:W/2,y:clamp(e.y+e.size*.7,H*.2,H*.8),txt:e.kind==='friend'?'Friendly '+FRIENDS[e.type].n+'!':`Not evil: ${cn}!`,t:0,col:'#ff8a7a'});
+    floats.push({x:W/2,y:clamp(e.y+e.size*.7,H*.2,H*.8),txt:e.kind==='friend'?'Friendly '+FRIENDS[e.type].n+'!':wiz.hard?'Innocent!':`Not evil: ${cn}!`,t:0,col:'#ff8a7a'});
+    if(wiz.hard&&e.kind==='item'){const d=describe(e);floats.push({x:W/2,y:clamp(e.y+e.size*.7,H*.2,H*.8)+30,txt:d,t:0,col:'#fff4dc',sz:fitF([d],18,W*.9)})}
     for(let i=0;i<12;i++)parts.push({x:e.x,y:e.y,vx:rand(-200,200),vy:rand(-250,100),life:.5,max:.5,col:'#ff6b5e',r:3});
     if(wiz.hearts<=0){wiz.phase='over';wiz.t0=now;wiz.lock=null}
   }
@@ -799,10 +929,11 @@ function wizZap(x,y,e,now){
 // ----- wizard drawing -----
 function drawEnt(e,t){
   ctx.save();ctx.translate(e.x,e.y);ctx.globalAlpha=e.alpha;const k=e.size*e.pop;ctx.scale(k,k);if(e.flip)ctx.scale(-1,1);
-  if(e.kind==='item'&&e.type!=='broom')ctx.rotate(Math.sin(e.age*2+e.ph)*.15);
+  if(e.kind==='item'&&e.type!=='broom'&&e.type!=='student')ctx.rotate(Math.sin(e.age*2+e.ph)*.15);
   U.c(0,0,.55,'rgba(255,255,255,.07)');
   (e.kind==='friend'?FRIENDS[e.type].d:ITEMS[e.type])(WCOL[e.col][1],e.age,e);
   ctx.restore();
+  if(e.sym!=null){const [bx,by,br]=badgeAt(e);ctx.save();ctx.globalAlpha=e.alpha;ctx.translate(e.x+bx*k*(e.flip?-1:1),e.y+by*k);ctx.scale(k,k);badge(e.sym,e.scol,br);ctx.restore()}
 }
 function drawWizScene(t){
   ctx.drawImage(wizBg(),0,0,W,H);
@@ -812,7 +943,8 @@ function drawWizScene(t){
     for(const [w,c] of[[12,'rgba(180,140,255,.55)'],[4,'#fff']]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke()}
     circ(z.x2,z.y2,24*a+6,'rgba(220,200,255,.6)');ctx.restore()}
 }
-function itemIcon(type,col,x,y,size,t){ctx.save();ctx.translate(x,y);ctx.scale(size,size);ITEMS[type](WCOL[col][1],t,{ph:0});ctx.restore()}
+function itemIcon(type,col,x,y,size,t){const e={type,ph:0,race:0,cls:4,tone:0,sym:wiz.esym,scol:wiz.escol};ctx.save();ctx.translate(x,y);ctx.scale(size,size);ITEMS[type](WCOL[col][1],t,e);
+  if(wiz.hard){const [bx,by,br]=badgeAt(e);ctx.translate(bx,by);badge(wiz.esym,wiz.escol,br*1.2)}ctx.restore()}
 function panel(y,h){ctx.fillStyle='rgba(20,12,36,.88)';rr(ctx,W*.06,y,W*.88,h,18);ctx.fill();ctx.strokeStyle='#c9a8ff';ctx.lineWidth=3;ctx.stroke()}
 function drawWizOverlay(t){
   const R=WIZ_ROUNDS[wiz.round],cn=WCOL[wiz.evil][0].toUpperCase(),ts=t/1000,fs=clamp(W*.055,15,26);
@@ -829,17 +961,22 @@ function drawWizOverlay(t){
     else if(aim.on){ctx.lineWidth=5;ctx.strokeStyle='rgba(29,20,16,.5)';ctx.beginPath();ctx.arc(aim.x,aim.y,26,0,7);ctx.stroke();ctx.lineWidth=3;ctx.strokeStyle='#fff4dc';ctx.beginPath();ctx.arc(aim.x,aim.y,26,0,7);ctx.stroke();
       if(wiz.fill>0){ctx.lineWidth=5;ctx.strokeStyle='#ffc83d';ctx.beginPath();ctx.arc(aim.x,aim.y,26,-Math.PI/2,-Math.PI/2+wiz.fill*Math.PI*2);ctx.stroke()}}}
   // reminder banner
-  if(wiz.phase==='play'){const y=clamp(H*.11,74,96),bw=Math.min(W*.8,300);ctx.fillStyle='rgba(20,12,36,.75)';rr(ctx,W/2-bw/2,y-18,bw,36,18);ctx.fill();
+  const [et1,et2]=evilText();
+  if(wiz.phase==='play'&&!wiz.hard){const y=clamp(H*.11,74,96),bw=Math.min(W*.8,300);ctx.fillStyle='rgba(20,12,36,.75)';rr(ctx,W/2-bw/2,y-18,bw,36,18);ctx.fill();
     itemIcon(R.item,wiz.evil,W/2-bw/2+26,y,R.item==='broom'?22:28,ts);txt(`ZAP ${cn} ${R.plural.toUpperCase()}`,W/2+14,y+1,clamp(W*.042,12,17),WCOL[wiz.evil][1])}
+  if(wiz.phase==='play'&&wiz.hard){const y=clamp(H*.11,74,96),bw=Math.min(W*.9,340),f=fitF(['ZAP '+et1,et2],clamp(W*.038,11,15),bw-80);ctx.fillStyle='rgba(20,12,36,.8)';rr(ctx,W/2-bw/2,y-24,bw,50,20);ctx.fill();
+    itemIcon(R.item,wiz.evil,W/2-bw/2+30,y+(R.item==='student'?6:0),R.item==='broom'?26:R.item==='student'?40:34,ts);
+    txt('ZAP '+et1,W/2+22,y-8,f,R.item==='student'?'#fff4dc':WCOL[wiz.evil][1]);txt(et2,W/2+22,y+11,f,WCOL[wiz.escol][1])}
   // intro / round done / out of hearts cards
   if(wiz.phase==='intro'){const y=H*.2,h=H*.56;panel(y,h);
-    txt(`ROUND ${wiz.round+1} OF 5`,W/2,y+30,fs*.7,'#c9a8ff');txt(R.name.toUpperCase(),W/2,y+30+fs*1.3,fs,'#fff4dc');
+    txt(`ROUND ${wiz.round+1} OF ${wizN()}`,W/2,y+30,fs*.7,'#c9a8ff');txt(R.name.toUpperCase(),W/2,y+30+fs*1.3,fs,'#fff4dc');
     itemIcon(R.item,wiz.evil,W/2,y+h*.42,Math.min(W,H)*.2,ts);
-    txt(`Zap the evil ${cn}`,W/2,y+h*.66,fs*.95,WCOL[wiz.evil][1]);txt(R.plural.toUpperCase()+'!',W/2,y+h*.66+fs*1.15,fs*.95,WCOL[wiz.evil][1]);
+    if(wiz.hard){const f2=fitF(['Zap only '+et1,et2+'!'],fs*.85,W*.84);txt('Zap only '+et1,W/2,y+h*.66,f2,R.item==='student'?'#fff4dc':WCOL[wiz.evil][1]);txt(et2+'!',W/2,y+h*.66+f2*1.2,f2,WCOL[wiz.escol][1])}
+    else{txt(`Zap the evil ${cn}`,W/2,y+h*.66,fs*.95,WCOL[wiz.evil][1]);txt(R.plural.toUpperCase()+'!',W/2,y+h*.66+fs*1.15,fs*.95,WCOL[wiz.evil][1])}
     ctx.font=`800 ${Math.round(fs*.62)}px Nunito, system-ui, sans-serif`;ctx.fillStyle='#fff4dc';ctx.textAlign='center';
-    ctx.fillText('Leave friends and other colors alone!',W/2,y+h*.86);
+    ctx.fillText(wiz.hard?'Watch out for look-alikes!':'Leave friends and other colors alone!',W/2,y+h*.86);
     ctx.fillText(useCam?'Hold on a target till the ring fills, then flick.':'Tap the evil ones to zap them.',W/2,y+h*.86+fs*.85)}
-  if(wiz.phase==='done'){const y=H*.34,h=H*.22;panel(y,h);txt(wiz.round<4?'ROUND COMPLETE!':'ALL ROUNDS DONE!',W/2,y+h*.38,fs,'#ffc83d');txt('Score: '+score,W/2,y+h*.7,fs*.85,'#fff4dc')}
+  if(wiz.phase==='done'){const y=H*.34,h=H*.22;panel(y,h);txt(wiz.round<wizN()-1?'ROUND COMPLETE!':'ALL ROUNDS DONE!',W/2,y+h*.38,fs,'#ffc83d');txt('Score: '+score,W/2,y+h*.7,fs*.85,'#fff4dc')}
   if(wiz.phase==='over'){const y=H*.34,h=H*.22;panel(y,h);txt('OUT OF HEARTS!',W/2,y+h*.38,fs,'#ff6b5e');txt('Score: '+score,W/2,y+h*.7,fs*.85,'#fff4dc')}
 }
 function zapSnd(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(1700,t);o.frequency.exponentialRampToValueAtTime(160,t+.25);env(g,t,.22,.28);o.connect(g).connect(master);o.start(t);o.stop(t+.3)}
@@ -988,7 +1125,7 @@ function draw(t){
   if(can&&game==='can'){ctx.fillStyle='rgba(0,0,0,.18)';const s=clamp(1-(H*.97-can.y)/H,.2,1);ctx.beginPath();ctx.ellipse(can.x,H*.965,can.w*.6*s,can.w*.14*s,0,0,7);ctx.fill();drawCan(can)}
   for(const p of parts){ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()}
   ctx.globalAlpha=1;ctx.textAlign='center';ctx.textBaseline='middle';
-  for(const f of floats){ctx.globalAlpha=1-f.t;ctx.font=`${f.big?34:26}px Bungee, Impact, sans-serif`;ctx.lineWidth=6;ctx.strokeStyle='rgba(29,20,16,.8)';const y=f.y-f.t*60;ctx.strokeText(f.txt,f.x,y);ctx.fillStyle=f.col;ctx.fillText(f.txt,f.x,y)}
+  for(const f of floats){ctx.globalAlpha=1-f.t;ctx.font=`${f.sz||(f.big?34:26)}px Bungee, Impact, sans-serif`;ctx.lineWidth=6;ctx.strokeStyle='rgba(29,20,16,.8)';const y=f.y-f.t*60;ctx.strokeText(f.txt,f.x,y);ctx.fillStyle=f.col;ctx.fillText(f.txt,f.x,y)}
   ctx.globalAlpha=1;
   if(game==='wizard'&&mode==='play')drawWizOverlay(t);
   if(game==='cheese'&&mode==='board')drawBoard(t);
@@ -1004,25 +1141,32 @@ function draw(t){
 }
 
 // ---------- buttons ----------
-$('camBtn').onclick=async()=>{
-  audioInit();
-  game='can';$('cam').classList.remove('ghost');
-  if(useCam&&lm){startRound();return}
-  try{await startCamera(false);useCam=true;startRound()}
-  catch(e){$('status').textContent=(e&&e.name==='NotAllowedError')?'Camera permission was blocked. Allow it in Safari (aA menu → Website Settings → Camera) or play with taps.':(e.message||'Camera could not start.')+' You can still play with taps.'}
-};
-$('tapBtn').onclick=()=>{audioInit();game='can';useCam=false;$('cam').style.display='none';aim.on=false;startRound()};
-$('cheeseBtn').onclick=async()=>{
-  audioInit();
-  try{await startCamera(true);useCam=true;game='cheese';$('cam').classList.add('ghost');startRound()}
-  catch(e){$('status').textContent=(e&&e.name==='NotAllowedError')?'Camera permission was blocked. Allow it in Safari (aA menu → Website Settings → Camera) to play Cheese Ball.':(e.message||'Camera could not start.')+' Cheese Ball needs the camera.'}
-};
-$('wizBtn').onclick=async()=>{
-  audioInit();
-  try{await startCamera(false);useCam=true;game='wizard';$('cam').classList.remove('ghost');aim.on=false;startRound()}
-  catch(e){$('status').textContent=(e&&e.name==='NotAllowedError')?'Camera permission was blocked. Allow it in Safari (aA menu → Website Settings → Camera) or play Wizard Zap with taps.':(e.message||'Camera could not start.')+' You can still play Wizard Zap with taps.'}
-};
-$('wizTapBtn').onclick=()=>{audioInit();game='wizard';useCam=false;$('cam').style.display='none';aim.on=false;startRound()};
+// ---------- screens ----------
+const GAME_NAMES={can:'Can Popper',cheese:'Cheese Ball Homers',wizard:'Wizard Zap: Easy',wizhard:'Wizard Zap: Hard'};
+let lastPick='can';
+function show(id){
+  for(const k of['menu','choose','howScreen','over'])$(k).style.display=k===id?'flex':'none';
+  $('cogBtn').style.display=id?'block':'none';if(id)$('cogPanel').style.display='none';
+  if(id==='choose')$('camNote').textContent=S.cam?'Camera is on. Turn it off in ⚙ to play by tapping.':'Camera is off: you play by tapping (Cheese Ball still uses the camera). Change it in ⚙.';
+  if(id)$(id).scrollTop=0;
+}
+async function launch(pick){
+  audioInit();$('status').textContent='';lastPick=pick;
+  const g=pick==='wizhard'?'wizard':pick,cam=g==='cheese'||S.cam;
+  if(cam){
+    try{await startCamera(g==='cheese')}
+    catch(e){$('status').textContent=(e&&e.name==='NotAllowedError')?'Camera permission was blocked. Allow it in Safari (aA menu → Website Settings → Camera)'+(g==='cheese'?'.':', or turn the camera off in ⚙ to play by tapping.'):(e.message||'Camera could not start.');return}
+    useCam=true;$('cam').classList.toggle('ghost',g==='cheese');
+  }else{useCam=false;$('cam').style.display='none'}
+  wiz.hard=pick==='wizhard';game=g;aim.on=false;startRound();
+}
+$('startBtn').onclick=()=>{audioInit();show('choose')};
+$('howBtn').onclick=()=>show('howScreen');
+for(const b of document.querySelectorAll('.back'))b.onclick=()=>show('menu');
+for(const b of document.querySelectorAll('.pick'))b.onclick=()=>launch(b.dataset.g);
+$('againBtn').onclick=()=>launch(lastPick);
+$('otherBtn').onclick=()=>show('choose');
+$('titleBtn').onclick=()=>show('menu');
 $('vidBtn').onclick=saveVideo;
 $('cogBtn').onclick=()=>{$('cogPanel').style.display='flex'};$('cogClose').onclick=()=>{$('cogPanel').style.display='none';audioInit()};
 addEventListener('resize',resize);
