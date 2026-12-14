@@ -1506,7 +1506,7 @@ const spS=()=>clamp(Math.min(W*.22,H*.11),50,110);
 function spReset(sport){
   const g=(sp.sport=sport,spGoal());
   Object.assign(sp,{per:0,you:[0],cpu:[0],turn:0,shotNo:0,ot:false,otPairs:0,otNext:false,fin:false,finScored:false,ball:null,cross:null,res:null,diveT:-9,
-    stats:{shots:0,goals:0,faced:0,saves:0},aim:{x:g.gx,y:g.gy},sk:{x:W/2,vx:0},kp:{x:g.gx,tx:g.gx,base:g.gx,react:0}});
+    stats:{shots:0,goals:0,faced:0,saves:0},aim:{x:g.gx,y:g.gy},sk:{x:W/2,vx:0,tgt:W/2},kp:{x:g.gx,tx:g.gx,base:g.gx,react:0}});
   drumOn=sport==='soccer'&&S.organ;if(sport==='hockey')organStart();spIntro();
 }
 function spIntro(){sp.phase='intro';sp.t0=performance.now();sp.ball=null;sp.cross=null;sp.res=null;whistle();updHud()}
@@ -1551,7 +1551,9 @@ function spFlick(now){
 function spTap(now){if(sp.sport==='soccer'&&sp.special&&sp.phase==='aim'&&yourTurn())face.nodAt=now;else spFlick(now)}
 
 // ----- shooting -----
-function spHT(){const g=spGoal();return{x:g.gx+clamp((sp.sk.x-W/2)/(W*.38),-1,1)*g.gw*.44,y:g.gy+g.gh*.1}}
+// hockey: the goalie slides to the side you skate to, and your shot goes across to the far side
+const spOff=()=>clamp((sp.sk.x-W/2)/(W*.36),-1,1);
+function spHT(){const g=spGoal();return{x:g.gx-spOff()*g.gw*.42,y:g.gy+g.gh*.1}}
 function spShoot(t,fast,from){
   const g=spGoal(),soc=sp.sport==='soccer',s=spS();let tx,ty;
   if(soc){tx=sp.aim.x;ty=sp.aim.y}else{tx=spHT().x;ty=g.gy+rand(-.35,.3)*g.gh}
@@ -1561,7 +1563,7 @@ function spShoot(t,fast,from){
   sp.cross=null;sp.phase='fly';sp.stats.shots++;
   // the keeper guesses where it's going; harder shots and later periods leave less time to react
   // the keeper reads shots near him well and has to guess on shots aimed away from him
-  sp.kp.tx=tx+rand(-1,1)*g.gw*(.1+.6*Math.abs(tx-sp.kp.x)/g.gw)*(1-.08*sp.per)*(fast?1.5:1);sp.kp.tx=clamp(sp.kp.tx,g.x0+g.gw*.05,g.x1-g.gw*.05);sp.kp.react=t+(fast?260:180);sp.kp.base=sp.kp.x;
+  sp.kp.tx=tx+rand(-1,1)*g.gw*(.1+.6*Math.abs(tx-sp.kp.x)/g.gw)*(1-.08*sp.per)*(fast?1.5:1);sp.kp.tx=clamp(sp.kp.tx,g.x0+g.gw*.05,g.x1-g.gw*.05);sp.kp.react=t+(fast?260:soc?180:240);sp.kp.base=sp.kp.x;
   if(soc)thud();else crack();if(fast)ping(5);
 }
 function spMiss(txt,t){sp.stats.shots++;sp.cross=null;sp.ball=null;sp.res={txt,sub:'',col:'#ff8a7a'};sp.lastGoalMine=false;sp.phase='result';sp.t0=t;thud();updHud()}
@@ -1602,18 +1604,20 @@ function spUpdate(t,dt){
   if(yourTurn()&&(sp.phase==='aim'||sp.phase==='intro')&&fs&&isFinite(face.nx+face.ny)){
     if(soc){const ax=clamp((face.nx-W/2)/(W*.28),-1,1),ay=clamp((face.ny-H*.42)/(H*.14),-1,1),k=Math.min(1,dt*12);
       sp.aim.x+=(g.gx+ax*g.gw*.46-sp.aim.x)*k;sp.aim.y+=(g.gy+ay*g.gh*.42-sp.aim.y)*k}
-    else{const tx=clamp(W/2+(face.nx-W/2)*1.6,W*.1,W*.9),mv=W*1.5*dt,d=clamp(tx-sp.sk.x,-mv,mv);sp.sk.x+=d;sp.sk.vx=d/Math.max(dt,.001)}
+    else{const raw=clamp(W/2+(face.nx-W/2)*1.6,W*.1,W*.9);if(Math.abs(raw-sp.sk.tgt)>3)sp.sk.tgt+=(raw-sp.sk.tgt)*Math.min(1,dt*7)}
   }
+  // the skater glides toward where your nose points, like a spring, so small wobbles of your head don't make it jump
+  if(!soc&&yourTurn()){const k=sp.sk,a=(k.tgt-k.x)*38-k.vx*12;k.vx=clamp(k.vx+a*dt,-W*1.4,W*1.4);k.x=clamp(k.x+k.vx*dt,W*.08,W*.92)}
   if(sp.phase==='intro'){if(t-sp.t0>2600)spStartTurn()}
   else if(sp.phase==='aim'){
-    const thr=g.gx+((soc?sp.aim.x:spHT().x)-g.gx)*.35,v=g.gw*(.5+.18*sp.per)*dt;sp.kp.x=clamp(sp.kp.x+clamp(thr-sp.kp.x,-v,v),g.x0+g.gw*.12,g.x1-g.gw*.12);sp.kp.base=sp.kp.x;
+    const thr=soc?g.gx+(sp.aim.x-g.gx)*.35:g.gx+spOff()*g.gw*.3,v=g.gw*(soc?.5+.18*sp.per:.4+.1*sp.per)*dt;sp.kp.x=clamp(sp.kp.x+clamp(thr-sp.kp.x,-v,v),g.x0+g.gw*.12,g.x1-g.gw*.12);sp.kp.base=sp.kp.x;
     if(sp.special)spCrossUpdate(t);else{sp.clock-=dt;if(sp.clock<=0)spMiss('Too slow!',t)}
   }
   else if(sp.phase==='windup'){if(t-sp.t0>spWindMs())spCpuShoot(t)}
   else if(sp.phase==='fly'){
     const b=sp.ball,q=b.q=Math.min(1,(t-b.t0)/1000/b.dur);
     if(b.mine){b.x=b.x0+(b.tx-b.x0)*q;b.y=b.y0+(b.ty-b.y0)*q-(soc?Math.sin(Math.PI*q)*H*.05:0);b.r=b.r0+(s*(soc?.09:.06)-b.r0)*q;
-      if(t>sp.kp.react){const v=g.gw*1.3*dt;sp.kp.x+=clamp(sp.kp.tx-sp.kp.x,-v,v)}
+      if(t>sp.kp.react){const v=g.gw*(soc?1.3:1)*dt;sp.kp.x+=clamp(sp.kp.tx-sp.kp.x,-v,v)}
       if(q>=1){const reach=g.gw*(soc?.11:.115)*(soc&&b.ty<g.gy-g.gh*.2?.75:1);spResult(Math.abs(sp.kp.x-b.tx)>=reach,true,t)}}
     else{b.x=b.x0+(b.tx-b.x0)*q+b.curl*Math.sin(Math.PI*q);b.y=b.y0+(b.ty-b.y0)*q-(soc?Math.sin(Math.PI*q)*H*.06:0);b.r=s*.3+(s*.15-s*.3)*q;
       if(q>=1){const saved=fs&&Math.hypot(b.tx-face.nx,(b.ty-face.ny)*.8)<spReach(t);spResult(!saved,false,t)}}
@@ -1732,8 +1736,7 @@ function drawSportScene(t){
     if(sp.phase==='aim'&&!sp.special)drawBall(W/2+s*.2,H*.86+s*.62,s*.2,true);
   }else{
     const sk=sp.sk;if(sp.phase==='aim'&&!sp.special){const h=spHT();ctx.save();ctx.setLineDash([6,8]);ctx.lineWidth=2.5;ctx.strokeStyle='rgba(214,43,43,.7)';ctx.beginPath();ctx.moveTo(sk.x+s*.45,H*.86+s*.5);ctx.lineTo(h.x,h.y);ctx.stroke();ctx.restore();circ(h.x,h.y,6,'#d62b2b')}
-    if(t-face.last<500&&yourTurn()&&sp.phase!=='roar')circ(face.nx,face.ny,7,'rgba(255,59,48,.85)');
-    ctx.save();ctx.translate(sk.x,0);ctx.rotate(clamp(sk.vx/(W*2),-.15,.15));ctx.translate(-sk.x,0);drawPlayerBack(sk.x,H*.86,s*1.3,'#d62b2b','99',false,sp.special?0:shot?-shot:0);ctx.restore();
+    ctx.save();ctx.translate(sk.x,0);ctx.rotate(clamp(sk.vx/(W*2.5),-.18,.18));ctx.translate(-sk.x,0);drawPlayerBack(sk.x,H*.86,s*1.3,'#d62b2b','99',false,sp.special?0:shot?-shot:0);ctx.restore();
     if(sp.phase==='aim'&&!sp.special)drawBall(sk.x+s*.45,H*.86+s*.62,s*.13,false);
   }
   const c=sp.cross;if(c&&sp.phase==='aim')drawBall(c.x,c.y,soc?c.r:s*.13,soc);
