@@ -15,6 +15,13 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block}
 #hud{position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:14px;right:14px;display:flex;justify-content:space-between;pointer-events:none;font-family:Bungee,Impact,sans-serif;text-shadow:0 3px 0 rgba(0,0,0,.5)}
 #hud div{text-align:center}#hud small{display:block;font-size:12px;opacity:.9}#hud b{font-size:30px;line-height:1;font-weight:400}
 #combo b{color:var(--gold)}
+#cogBtn{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:12px;min-width:0;width:48px;height:48px;padding:0;border-radius:50%;font-size:26px;line-height:48px;background:rgba(255,244,220,.16);color:var(--cream);box-shadow:none;z-index:2}
+#cogBtn:active{transform:none}
+#menu>h1{margin-top:auto;padding-top:40px}
+#cogPanel{display:none;z-index:3;background:rgba(29,20,16,.96)}
+#cogPanel h2{margin:0;font:400 28px Bungee,Impact,sans-serif;color:var(--gold)}
+#cogPanel .card{max-width:360px;text-align:left;background:rgba(255,244,220,.08);border-radius:14px;padding:12px 14px}
+#cogPanel .card p{margin:6px 0 0;font-size:14px;opacity:.9}
 #recDot{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 64px);display:none;pointer-events:none;background:rgba(214,43,43,.9);color:#fff;font:12px Bungee,Impact,sans-serif;padding:4px 10px;border-radius:12px}
 .recRow{max-width:340px;font-weight:800}
 #vidBtn{background:#ff5a5a;box-shadow:0 5px 0 #a32020;color:#fff}
@@ -73,6 +80,7 @@ input[type=range]{width:100%;accent-color:#ffc83d;height:30px}
 </div>
 
 <div id="menu" class="screen">
+  <button id="cogBtn" aria-label="Sound settings">⚙</button>
   <h1>Can Popper</h1>
   <div id="result" hidden><small>Final score</small><b id="final">0</b><small id="bestLine"></small></div>
   <button id="vidBtn" hidden>Save / share video</button>
@@ -100,7 +108,6 @@ input[type=range]{width:100%;accent-color:#ffc83d;height:30px}
     <input id="trigS" type="range" min="0.18" max="0.48" step="0.02">
     <label for="secs">Round length (seconds): <span id="secsV"></span></label>
     <input id="secs" type="range" min="30" max="120" step="15">
-    <label class="chk"><input id="organChk" type="checkbox"> Ballpark organ music in Cheese Ball</label>
     <label for="hitS">Hit area (how close counts as a hit): <span id="hitV"></span></label>
     <input id="hitS" type="range" min="1" max="3" step="1">
     <label class="chk"><input id="rapid" type="checkbox"> Rapid fire: a small thumb flick reloads, and holding the thumb down (or a finger on the screen) keeps shooting</label>
@@ -108,6 +115,21 @@ input[type=range]{width:100%;accent-color:#ffc83d;height:30px}
   <p id="status"></p>
 </div>
 
+<div id="cogPanel" class="screen" role="dialog" aria-label="Sound settings">
+  <h2>Sound</h2>
+  <div class="card">
+    <label class="chk"><input id="loudChk" type="checkbox"> Game sounds play even when my phone is on silent</label>
+    <p>Safari mutes game sounds when the iPhone's silent switch is on, so a screen recording would have no game audio. Leave this on to fix that.</p>
+  </div>
+  <div class="card"><label class="chk"><input id="organChk" type="checkbox"> Ballpark organ music in Cheese Ball</label></div>
+  <div class="card">
+    <b>Using the iPhone's own screen recording?</b>
+    <p>To record your voice too: open Control Center, press and hold the Screen Recording button, tap <b>Microphone</b> so it says On, then start recording. A web page can't switch that on for you.</p>
+    <p>Or use <b>Record my game as a video</b> on the start screen: it records the game, the game sounds and your voice.</p>
+  </div>
+  <button id="cogClose">Done</button>
+</div>
+<audio id="unmute" loop playsinline src="data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA=="></audio>
 <script type="module">
 {
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
@@ -119,8 +141,8 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a)
 
 // ---------- settings ----------
 const store={get(k,d){try{const v=localStorage.getItem('canpop_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('canpop_'+k,JSON.stringify(v))}catch(e){}}};
-const S={reach:store.get('reach',1.8),fire:store.get('fire',0.3),secs:store.get('secs',45),rapid:store.get('rapid',false),hit:store.get('hit',2),organ:store.get('organ',true),record:store.get('record',false),mic:store.get('mic',true)};
-for(const k of['organ','record','mic']){const el=$(k+'Chk');el.checked=S[k];el.onchange=()=>{S[k]=el.checked;store.set(k,S[k]);if(!S.record||!S.mic)stopMic();$('micRow').style.opacity=S.record?1:.5}}
+const S={reach:store.get('reach',1.8),fire:store.get('fire',0.3),secs:store.get('secs',45),rapid:store.get('rapid',false),hit:store.get('hit',2),organ:store.get('organ',true),record:store.get('record',false),mic:store.get('mic',true),loud:store.get('loud',true)};
+for(const k of['organ','record','mic','loud']){const el=$(k+'Chk');el.checked=S[k];el.onchange=()=>{S[k]=el.checked;store.set(k,S[k]);if(!S.record||!S.mic)stopMic();if(k==='loud')setLoud();$('micRow').style.opacity=S.record?1:.5}}
 $('micRow').style.opacity=S.record?1:.5;
 let best=store.get('best',0);
 function bindRange(id,key,lab,fmt){const el=$(id);el.value=S[key];const show=()=>{$(lab).textContent=fmt(S[key])};show();el.oninput=()=>{S[key]=+el.value;store.set(key,S[key]);show();markTrig()}}
@@ -162,7 +184,13 @@ function makeBg(){
 
 // ---------- audio ----------
 let ac,noiseBuf,master,recDest;
-function audioInit(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.connect(ac.destination);try{recDest=ac.createMediaStreamDestination();master.connect(recDest)}catch(e){}noiseBuf=ac.createBuffer(1,ac.sampleRate*.3,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state==='suspended')ac.resume()}catch(e){}}
+// iPhone: Safari mutes web audio when the silent switch is on. The 'playback' audio session (Safari 16.4+)
+// and, for older versions, a silent looping <audio> element make game sounds play anyway.
+function setLoud(){
+  try{if(navigator.audioSession)navigator.audioSession.type=micStream?'play-and-record':S.loud?'playback':'auto'}catch(e){}
+  const u=$('unmute');try{if(S.loud){u.volume=0.01;const p=u.play();if(p)p.catch(()=>{})}else u.pause()}catch(e){}
+}
+function audioInit(){setLoud();try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.connect(ac.destination);try{recDest=ac.createMediaStreamDestination();master.connect(recDest)}catch(e){}noiseBuf=ac.createBuffer(1,ac.sampleRate*.3,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state==='suspended')ac.resume()}catch(e){}}
 function env(gain,t,peak,dur){gain.gain.setValueAtTime(peak,t);gain.gain.exponentialRampToValueAtTime(.001,t+dur)}
 function bang(){if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='lowpass';f.frequency.setValueAtTime(2600,t);f.frequency.exponentialRampToValueAtTime(300,t+.18);env(g,t,.7,.2);s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+.25)}
 function ping(n){if(!ac)return;const t=ac.currentTime+.02;for(const [m,v] of [[1,.28],[2.7,.12]]){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';const f=(900+Math.min(n,12)*70)*m;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.82,t+.35);env(g,t,v,.4);o.connect(g).connect(master);o.start(t);o.stop(t+.45)}}
@@ -453,7 +481,7 @@ function boardContinue(){
   floats.push({x:W/2,y:H*.4,txt:'INNING '+(cb.inning+1)+'!',t:0,col:'#ffc83d',big:1});
   floats.push({x:W/2,y:H*.47,txt:`Faster! Up to ${MAX_AIR[cb.inning]} in the air`,t:0,col:'#fff4dc'});
 }
-function boardTap(x,y){const b=cb.btn;if(b&&performance.now()-cb.boardT>600&&x>=b.x&&x<=b.x+b.w&&y>=b.y-10&&y<=b.y+b.h+10)boardContinue()}
+function boardTap(x,y){if(performance.now()-cb.boardT<600)return;const hit=b=>b&&x>=b.x&&x<=b.x+b.w&&y>=b.y-8&&y<=b.y+b.h+8;if(hit(cb.btn))boardContinue();else if(hit(cb.btn2))endRound('Stopped after inning '+(cb.inning+1))}
 function bulbs(x,y,w,h,t,spd,gap){
   const per=(w+h)*2,n=Math.max(8,Math.round(per/gap)),step=Math.floor(t/(140/spd));
   for(let i=0;i<n;i++){let d=i/n*per,px,py;
@@ -480,11 +508,13 @@ function drawBoard(t){
   ctx.fillText(`Home runs ${st.hits}   ·   Catches ${st.catches}`,W/2,sy);ctx.fillText(`Yucks ${st.yucks}   ·   Dodges ${st.dodges}`,W/2,sy+fs*.95);
   if(!fin){ctx.fillStyle='#ffc83d';ctx.fillText(`Next: faster pitches, up to ${MAX_AIR[cb.inning+1]} in the air!`,W/2,sy+fs*1.95)}
   // flashing continue button
-  const btw=bw*.82,bth=clamp(bh*.15,48,66),bx=W/2-btw/2,by=y+bh-bth-fs*1.5,fl=Math.floor(t/250)%2;cb.btn={x:bx,y:by,w:btw,h:bth};
+  const btw=bw*.82,bth=clamp(bh*.15,48,66),b2h=fin?0:Math.round(bth*.7),bx=W/2-btw/2,by=y+bh-bth-fs*1.5-(fin?0:b2h+14),fl=Math.floor(t/250)%2;cb.btn={x:bx,y:by,w:btw,h:bth};
   ctx.fillStyle=fl?'#ffc83d':'#ffe48a';rr(ctx,bx,by,btw,bth,14);ctx.fill();bulbs(bx-6,by-6,btw+12,bth+12,t,2.5,18);
   ctx.font=`${Math.round(clamp(btw*.07,13,22))}px Bungee, Impact, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#1d1410';
   ctx.fillText(fin?'FINISH GAME':'CONTINUE TO INNING '+(cb.inning+2)+' ▶',W/2,by+bth/2+1);
-  ctx.font=`800 ${Math.round(fs*.55)}px Nunito, system-ui, sans-serif`;ctx.fillStyle='#c9e8c9';ctx.fillText('Tap the button or flick your finger',W/2,by+bth+fs*.75);
+  ctx.font=`800 ${Math.round(fs*.55)}px Nunito, system-ui, sans-serif`;ctx.fillStyle='#c9e8c9';ctx.fillText(fin?'Tap the button or flick your finger':'Tap Continue or flick your finger',W/2,by+bth+fs*.75);
+  cb.btn2=null;if(!fin){const b2w=btw*.62,b2x=W/2-b2w/2,b2y=by+bth+fs*1.35;cb.btn2={x:b2x,y:b2y,w:b2w,h:b2h};ctx.fillStyle='rgba(255,244,220,.15)';rr(ctx,b2x,b2y,b2w,b2h,12);ctx.fill();ctx.strokeStyle='#c9e8c9';ctx.lineWidth=2;ctx.stroke();
+    ctx.font=`${Math.round(clamp(b2w*.075,11,16))}px Bungee, Impact, sans-serif`;ctx.fillStyle='#fff4dc';ctx.fillText(recording()?'STOP HERE & SAVE VIDEO':'STOP HERE',W/2,b2y+b2h/2+1)}
 }
 
 // ----- cheese ball drawing -----
@@ -881,12 +911,13 @@ let micStream=null,micNode=null;
 async function ensureMic(){
   if(!S.record||!S.mic||micStream||!navigator.mediaDevices?.getUserMedia)return;
   try{
+    try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
     micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
     if(ac&&recDest){micNode=ac.createMediaStreamSource(micStream);const g=ac.createGain();g.gain.value=1.3;micNode.connect(g).connect(recDest)}
     if(ac&&ac.state!=='running')ac.resume();
   }catch(e){micStream=null;$('status').textContent='The microphone was blocked, so the video will only have the game sounds. Allow it in Safari (aA menu → Website Settings → Microphone).'}
 }
-function stopMic(){if(micNode){try{micNode.disconnect()}catch(e){}micNode=null}if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}}
+function stopMic(){if(micNode){try{micNode.disconnect()}catch(e){}micNode=null}if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}setLoud()}
 function stopRec(){if(rec&&rec.state!=='inactive')rec.stop();$('recDot').style.display='none';$('hud').style.visibility=''}
 async function saveVideo(){
   if(!recBlob)return;const ext=recType.includes('mp4')?'mp4':'webm',file=new File([recBlob],`${{can:'can-popper',cheese:'cheese-ball',wizard:'wizard-zap'}[game]||'game'}-${Date.now()}.${ext}`,{type:recType.split(';')[0]});
@@ -993,6 +1024,7 @@ $('wizBtn').onclick=async()=>{
 };
 $('wizTapBtn').onclick=()=>{audioInit();game='wizard';useCam=false;$('cam').style.display='none';aim.on=false;startRound()};
 $('vidBtn').onclick=saveVideo;
+$('cogBtn').onclick=()=>{$('cogPanel').style.display='flex'};$('cogClose').onclick=()=>{$('cogPanel').style.display='none';audioInit()};
 addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(mode==='play'||mode==='board'))endRound()});
 resize();requestAnimationFrame(loop);
