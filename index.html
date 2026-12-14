@@ -84,6 +84,7 @@ input[type=range]{width:100%;accent-color:#ffc83d;height:30px}
   </ul>
   <p class="tip">Prop the phone up, stand about an arm's length back, and keep the light in front of you, not behind you.</p>
   <label class="chk recRow"><input id="recordChk" type="checkbox"> Record my game as a video (camera view and sound included; save or share it when the game ends)</label>
+  <label class="chk recRow" id="micRow"><input id="micChk" type="checkbox"> Include my voice from the microphone in the video</label>
   <button id="camBtn">Play with camera</button>
   <button id="tapBtn" class="alt">Play with taps</button>
   <p class="new"><b>Cheese Ball Homers:</b> a different game. Flick your finger to smack the pitch out of the park, then catch it in your mouth as it comes down at you. Eat the cheese balls, popcorn, pretzels, peanuts and hot dogs. Keep your mouth shut for the yucky stuff: fish heads, rotten apples, old sneakers, stinky socks, raw onions and bugs! Needs the camera to see your face and hand.</p>
@@ -118,8 +119,9 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a)
 
 // ---------- settings ----------
 const store={get(k,d){try{const v=localStorage.getItem('canpop_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('canpop_'+k,JSON.stringify(v))}catch(e){}}};
-const S={reach:store.get('reach',1.8),fire:store.get('fire',0.3),secs:store.get('secs',45),rapid:store.get('rapid',false),hit:store.get('hit',2),organ:store.get('organ',true),record:store.get('record',false)};
-for(const k of['organ','record']){const el=$(k+'Chk');el.checked=S[k];el.onchange=()=>{S[k]=el.checked;store.set(k,S[k])}}
+const S={reach:store.get('reach',1.8),fire:store.get('fire',0.3),secs:store.get('secs',45),rapid:store.get('rapid',false),hit:store.get('hit',2),organ:store.get('organ',true),record:store.get('record',false),mic:store.get('mic',true)};
+for(const k of['organ','record','mic']){const el=$(k+'Chk');el.checked=S[k];el.onchange=()=>{S[k]=el.checked;store.set(k,S[k]);if(!S.record||!S.mic)stopMic();$('micRow').style.opacity=S.record?1:.5}}
+$('micRow').style.opacity=S.record?1:.5;
 let best=store.get('best',0);
 function bindRange(id,key,lab,fmt){const el=$(id);el.value=S[key];const show=()=>{$(lab).textContent=fmt(S[key])};show();el.oninput=()=>{S[key]=+el.value;store.set(key,S[key]);show();markTrig()}}
 bindRange('reach','reach','reachV',v=>v.toFixed(1)+'x');
@@ -187,7 +189,8 @@ function toss(){
   const apex=H*rand(.25,.42),g=G();c.vy=-Math.sqrt(2*g*(c.y-apex));const tUp=-c.vy/g;
   c.vx=dir*W*rand(.2,.45)/tUp;can=c;whoosh();
 }
-function startRound(){
+async function startRound(){
+  await ensureMic();
   score=0;combo=0;timeLeft=S.secs;can=null;tossAt=performance.now()+900;parts.length=0;floats.length=0;
   if(game==='cheese')cheeseReset();
   $('comboL').textContent=game==='cheese'?'Catch streak':game==='wizard'?'Hearts':'Combo';$('timeL').textContent='Time';
@@ -813,6 +816,18 @@ function startRec(){
     rec.start(1000);$('recDot').style.display='block';$('hud').style.visibility='hidden';
   }catch(e){rec=null;$('status').textContent='Video recording could not start on this device.'}
 }
+// Your voice: the microphone goes only into the recording, never to the speaker, so there is no feedback.
+// Echo cancellation keeps the game sounds coming out of the speaker from being recorded twice.
+let micStream=null,micNode=null;
+async function ensureMic(){
+  if(!S.record||!S.mic||micStream||!navigator.mediaDevices?.getUserMedia)return;
+  try{
+    micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    if(ac&&recDest){micNode=ac.createMediaStreamSource(micStream);const g=ac.createGain();g.gain.value=1.3;micNode.connect(g).connect(recDest)}
+    if(ac&&ac.state!=='running')ac.resume();
+  }catch(e){micStream=null;$('status').textContent='The microphone was blocked, so the video will only have the game sounds. Allow it in Safari (aA menu → Website Settings → Microphone).'}
+}
+function stopMic(){if(micNode){try{micNode.disconnect()}catch(e){}micNode=null}if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}}
 function stopRec(){if(rec&&rec.state!=='inactive')rec.stop();$('recDot').style.display='none';$('hud').style.visibility=''}
 async function saveVideo(){
   if(!recBlob)return;const ext=recType.includes('mp4')?'mp4':'webm',file=new File([recBlob],`${{can:'can-popper',cheese:'cheese-ball',wizard:'wizard-zap'}[game]||'game'}-${Date.now()}.${ext}`,{type:recType.split(';')[0]});
