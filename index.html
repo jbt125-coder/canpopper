@@ -15,6 +15,9 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block}
 #hud{position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:14px;right:14px;display:flex;justify-content:space-between;pointer-events:none;font-family:Bungee,Impact,sans-serif;text-shadow:0 3px 0 rgba(0,0,0,.5)}
 #hud div{text-align:center}#hud small{display:block;font-size:12px;opacity:.9}#hud b{font-size:30px;line-height:1;font-weight:400}
 #combo b{color:var(--gold)}
+#recDot{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 64px);display:none;pointer-events:none;background:rgba(214,43,43,.9);color:#fff;font:12px Bungee,Impact,sans-serif;padding:4px 10px;border-radius:12px}
+.recRow{max-width:340px;font-weight:800}
+#vidBtn{background:#ff5a5a;box-shadow:0 5px 0 #a32020;color:#fff}
 #cam.ghost{opacity:0;pointer-events:none}
 button.wiz{background:#9b6bff;color:#fff;box-shadow:0 5px 0 #5a35b0}
 button.wiz:active{box-shadow:0 2px 0 #5a35b0}
@@ -62,6 +65,7 @@ input[type=range]{width:100%;accent-color:#ffc83d;height:30px}
 </div>
 
 <div id="hint">Show your finger gun</div>
+<div id="recDot">● REC</div>
 
 <div id="cam">
   <div id="camBox"><video id="video" playsinline muted autoplay></video><canvas id="pc"></canvas></div>
@@ -71,6 +75,7 @@ input[type=range]{width:100%;accent-color:#ffc83d;height:30px}
 <div id="menu" class="screen">
   <h1>Can Popper</h1>
   <div id="result" hidden><small>Final score</small><b id="final">0</b><small id="bestLine"></small></div>
+  <button id="vidBtn" hidden>Save / share video</button>
   <p class="sub" id="tagline">Keep the can in the air with your finger gun.</p>
   <ul class="how">
     <li><b>Aim</b> with the tip of your pointer finger.</li>
@@ -78,11 +83,12 @@ input[type=range]{width:100%;accent-color:#ffc83d;height:30px}
     <li><b>Combo:</b> every hit before the can lands is worth more points.</li>
   </ul>
   <p class="tip">Prop the phone up, stand about an arm's length back, and keep the light in front of you, not behind you.</p>
+  <label class="chk recRow"><input id="recordChk" type="checkbox"> Record my game as a video (camera view and sound included; save or share it when the game ends)</label>
   <button id="camBtn">Play with camera</button>
   <button id="tapBtn" class="alt">Play with taps</button>
   <p class="new"><b>Cheese Ball Homers:</b> a different game. Flick your finger to smack the pitch out of the park, then catch the cheese ball in your mouth as it comes down at you. Needs the camera to see your face and hand.</p>
   <button id="cheeseBtn" class="cheese">Play Cheese Ball</button>
-  <p class="new"><b style="color:#c9a8ff">Wizard Zap:</b> 5 magic rounds of 30 seconds. Zap only the evil things you're told to, and leave the visiting friends alone. You have 3 hearts. Point to aim, hold on a target until the ring fills, then flick your hand to zap.</p>
+  <p class="new"><b style="color:#c9a8ff">Wizard Zap:</b> 5 magic rounds of 45 seconds. Zap only the evil things you're told to, and leave the visiting friends alone. You have 3 hearts. Point to aim, hold on a target until the ring fills, then flick your hand to zap.</p>
   <button id="wizBtn" class="wiz">Play Wizard Zap</button>
   <button id="wizTapBtn" class="alt">Wizard Zap with taps</button>
   <details>
@@ -93,6 +99,7 @@ input[type=range]{width:100%;accent-color:#ffc83d;height:30px}
     <input id="trigS" type="range" min="0.18" max="0.48" step="0.02">
     <label for="secs">Round length (seconds): <span id="secsV"></span></label>
     <input id="secs" type="range" min="30" max="120" step="15">
+    <label class="chk"><input id="organChk" type="checkbox"> Ballpark organ music in Cheese Ball</label>
     <label for="hitS">Hit area (how close counts as a hit): <span id="hitV"></span></label>
     <input id="hitS" type="range" min="1" max="3" step="1">
     <label class="chk"><input id="rapid" type="checkbox"> Rapid fire: a small thumb flick reloads, and holding the thumb down (or a finger on the screen) keeps shooting</label>
@@ -111,7 +118,8 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a)
 
 // ---------- settings ----------
 const store={get(k,d){try{const v=localStorage.getItem('canpop_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('canpop_'+k,JSON.stringify(v))}catch(e){}}};
-const S={reach:store.get('reach',1.8),fire:store.get('fire',0.3),secs:store.get('secs',60),rapid:store.get('rapid',false),hit:store.get('hit',2)};
+const S={reach:store.get('reach',1.8),fire:store.get('fire',0.3),secs:store.get('secs',45),rapid:store.get('rapid',false),hit:store.get('hit',2),organ:store.get('organ',true),record:store.get('record',false)};
+for(const k of['organ','record']){const el=$(k+'Chk');el.checked=S[k];el.onchange=()=>{S[k]=el.checked;store.set(k,S[k])}}
 let best=store.get('best',0);
 function bindRange(id,key,lab,fmt){const el=$(id);el.value=S[key];const show=()=>{$(lab).textContent=fmt(S[key])};show();el.oninput=()=>{S[key]=+el.value;store.set(key,S[key]);show();markTrig()}}
 bindRange('reach','reach','reachV',v=>v.toFixed(1)+'x');
@@ -151,13 +159,13 @@ function makeBg(){
 }
 
 // ---------- audio ----------
-let ac,noiseBuf;
-function audioInit(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();noiseBuf=ac.createBuffer(1,ac.sampleRate*.3,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state==='suspended')ac.resume()}catch(e){}}
+let ac,noiseBuf,master,recDest;
+function audioInit(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.connect(ac.destination);try{recDest=ac.createMediaStreamDestination();master.connect(recDest)}catch(e){}noiseBuf=ac.createBuffer(1,ac.sampleRate*.3,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state==='suspended')ac.resume()}catch(e){}}
 function env(gain,t,peak,dur){gain.gain.setValueAtTime(peak,t);gain.gain.exponentialRampToValueAtTime(.001,t+dur)}
-function bang(){if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='lowpass';f.frequency.setValueAtTime(2600,t);f.frequency.exponentialRampToValueAtTime(300,t+.18);env(g,t,.7,.2);s.connect(f).connect(g).connect(ac.destination);s.start(t);s.stop(t+.25)}
-function ping(n){if(!ac)return;const t=ac.currentTime+.02;for(const [m,v] of [[1,.28],[2.7,.12]]){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';const f=(900+Math.min(n,12)*70)*m;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.82,t+.35);env(g,t,v,.4);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.45)}}
-function thud(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(50,t+.25);env(g,t,.5,.3);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.32)}
-function whoosh(){if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(1600,t+.28);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.18,t+.12);g.gain.exponentialRampToValueAtTime(.001,t+.3);s.connect(f).connect(g).connect(ac.destination);s.start(t);s.stop(t+.3)}
+function bang(){if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='lowpass';f.frequency.setValueAtTime(2600,t);f.frequency.exponentialRampToValueAtTime(300,t+.18);env(g,t,.7,.2);s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+.25)}
+function ping(n){if(!ac)return;const t=ac.currentTime+.02;for(const [m,v] of [[1,.28],[2.7,.12]]){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';const f=(900+Math.min(n,12)*70)*m;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.82,t+.35);env(g,t,v,.4);o.connect(g).connect(master);o.start(t);o.stop(t+.45)}}
+function thud(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(50,t+.25);env(g,t,.5,.3);o.connect(g).connect(master);o.start(t);o.stop(t+.32)}
+function whoosh(){if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(1600,t+.28);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.18,t+.12);g.gain.exponentialRampToValueAtTime(.001,t+.3);s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+.3)}
 
 // ---------- game state ----------
 let game='can',mode='menu',useCam=false,score=0,combo=0,timeLeft=60,can=null,tossAt=0,shakeT=0,flashT=0,lastShot=0;
@@ -185,9 +193,11 @@ function startRound(){
   $('comboL').textContent=game==='cheese'?'Catch streak':game==='wizard'?'Hearts':'Combo';$('timeL').textContent='Time';
   if(game==='wizard')wizReset();
   mode='play';$('menu').style.display='none';updHud();
+  startRec();if(game==='cheese')organStart();
   if(game!=='wizard')floats.push({x:W/2,y:H*.45,txt:'Ready!',t:0,col:'#ffc83d',big:1});
 }
 function endRound(reason){
+  stopRec();organStop();
   mode='over';can=null;cb.ball=null;
   const bk=game==='cheese'?'best_cheese':game==='wizard'?'best_wizard':'best';let b=store.get(bk,0);if(score>b){b=score;store.set(bk,b)}if(game==='can')best=b;
   $('final').textContent=score;$('bestLine').textContent=(reason?reason+' · ':'')+'Best: '+b;$('result').hidden=false;$('tagline').hidden=true;
@@ -304,7 +314,7 @@ const WINDUP=850,PITCH=1350,UP=950,DOWN=1600,FLICK=3.2;
 const bez=(a,c,b,u)=>(1-u)*(1-u)*a+2*(1-u)*u*c+u*u*b;
 function vmap(x,y){const vw=video.videoWidth||640,vh=video.videoHeight||480,k=Math.max(W/vw,H/vh);return{x:W/2-(x-.5)*vw*k,y:H/2+(y-.5)*vh*k}}
 function cbGeo(){const s=clamp(Math.min(W*.22,H*.11),50,110);return{s,mx:W/2,my:H*.66,px:W/2,py:H*.9}}
-function cheeseReset(){Object.assign(cb,{phase:'wait',next:performance.now()+1500,ball:null,streak:0,swingT:-9})}
+function cheeseReset(){Object.assign(cb,{n:0,ch:0,phase:'wait',next:performance.now()+(S.organ?2600:1500),ball:null,streak:0,swingT:-9})}
 
 function trackFace(now){
   if(!faceLm)return;let r;try{r=faceLm.detectForVideo(video,now)}catch(e){return}
@@ -330,7 +340,7 @@ function swing(now){
 }
 function homer(now){
   const b=cb.ball;if(!b)return;cb.phase='up';cb.t0=now;cb.from={x:b.x,y:b.y,r:b.r};
-  cb.apex={x:W*rand(.3,.7),y:H*.06};score+=10;updHud();crack();cheer();shakeT=.15;
+  cb.apex={x:W*rand(.3,.7),y:H*.06};score+=10;updHud();crack();cheer();shakeT=.15;organStinger(HOMER_RUN);
   floats.push({x:W/2,y:H*.5,txt:'HOME RUN!',t:0,col:'#ffc83d',big:1});
   for(let i=0;i<16;i++)parts.push({x:b.x,y:b.y,vx:rand(-300,300),vy:rand(-500,0),life:rand(.3,.6),max:.6,col:i%2?'#ffb347':'#fff4dc',r:rand(2,4)});
 }
@@ -348,11 +358,11 @@ function pitchPos(g,p){
 }
 function cheeseUpdate(t,dt){
   const g=cbGeo(),rot=cb.ball?cb.ball.rot:0;
-  if(cb.phase==='wait'&&t>=cb.next){cb.phase='windup';cb.t0=t;cb.ball=null}
+  if(cb.phase==='wait'&&t>=cb.next){cb.n++;if(organOn&&cb.n%4===0&&!cb.ch){cb.ch=1;cb.n--;organStinger(CHARGE);cb.next=t+2100}else{cb.ch=0;cb.phase='windup';cb.t0=t;cb.ball=null}}
   if(cb.phase==='windup'&&t-cb.t0>=WINDUP){cb.phase='pitch';cb.t0=t;cb.rel=handPos(g,armAngle(1))}
   if(cb.phase==='pitch'){
     const p=(t-cb.t0)/PITCH;cb.ball={...pitchPos(g,p),rot:rot+dt*8};
-    if(p>1.45){cb.ball=null;cb.phase='wait';cb.next=t+700;floats.push({x:g.px,y:g.py-g.s*1.4,txt:'Strike!',t:0,col:'#ff8a7a'})}
+    if(p>1.45){cb.ball=null;cb.phase='wait';cb.next=t+700;floats.push({x:g.px,y:g.py-g.s*1.4,txt:'Strike!',t:0,col:'#ff8a7a'});organStinger(WAHWAH)}
   }else if(cb.phase==='up'){
     const q=Math.min(1,(t-cb.t0)/UP),u=1-(1-q)*(1-q),f=cb.from,a=cb.apex;
     cb.ball={x:bez(f.x,f.x,a.x,u),y:bez(f.y,H*.25,a.y,u),r:f.r+(g.s*.05-f.r)*u,rot:rot+dt*10};
@@ -373,13 +383,13 @@ function cheeseUpdate(t,dt){
 function resolveCatch(t){
   const b=cb.ball,fs=t-face.last<500,d=Math.hypot(b.x-face.x,b.y-face.y),opened=t-face.openAt<500;
   if(fs&&opened&&d<face.w*.9+30){
-    cb.streak++;combo=cb.streak;const pts=30+20*(cb.streak-1);score+=pts;updHud();chomp();
+    cb.streak++;combo=cb.streak;const pts=30+20*(cb.streak-1);score+=pts;updHud();chomp();organStinger(FANFARE);
     floats.push({x:face.x,y:face.y-face.w*.9,txt:'CHOMP! +'+pts,t:0,col:'#ffc83d',big:1});
     if(cb.streak>1&&cb.streak%3===0)floats.push({x:W/2,y:H*.45,txt:cb.streak+' catches in a row!',t:0,col:'#ff9f1c',big:1});
     for(let i=0;i<18;i++)parts.push({x:face.x,y:face.y,vx:rand(-260,260),vy:rand(-300,50),life:rand(.3,.7),max:.7,col:i%3?'#f7931e':'#ffd27a',r:rand(2,5)});
     cb.ball=null;cb.phase='wait';cb.next=t+900;
   }else{
-    cb.streak=0;combo=0;updHud();thud();
+    cb.streak=0;combo=0;updHud();thud();organStinger(WAHWAH);
     floats.push({x:b.x,y:b.y-60,txt:!fs?'Missed!':opened?'Just missed!':'Mouth was closed!',t:0,col:'#ff8a7a'});
     cb.phase='drop';b.vx=rand(-120,120);b.vy=-250;
   }
@@ -449,10 +459,10 @@ function drawCheeseScene(t){
   drawBatter(g,t);
   if(mode==='play'&&t-finger.seenAt<300)circ(finger.sx,finger.sy,9,'rgba(255,200,61,.9)');
 }
-function crack(){if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='highpass';f.frequency.value=1500;env(g,t,.9,.09);s.connect(f).connect(g).connect(ac.destination);s.start(t);s.stop(t+.12);
-  const o=ac.createOscillator(),g2=ac.createGain();o.type='square';o.frequency.setValueAtTime(1100,t);o.frequency.exponentialRampToValueAtTime(500,t+.06);env(g2,t,.15,.07);o.connect(g2).connect(ac.destination);o.start(t);o.stop(t+.08)}
-function cheer(){if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;s.loop=true;f.type='bandpass';f.frequency.value=1100;f.Q.value=.6;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.14,t+.35);g.gain.exponentialRampToValueAtTime(.001,t+1.8);s.connect(f).connect(g).connect(ac.destination);s.start(t);s.stop(t+1.85)}
-function chomp(){if(!ac)return;for(const d of [0,.13]){const t=ac.currentTime+d,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='lowpass';f.frequency.value=900;env(g,t,.6,.09);s.connect(f).connect(g).connect(ac.destination);s.start(t);s.stop(t+.11)}ping(6)}
+function crack(){if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='highpass';f.frequency.value=1500;env(g,t,.9,.09);s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+.12);
+  const o=ac.createOscillator(),g2=ac.createGain();o.type='square';o.frequency.setValueAtTime(1100,t);o.frequency.exponentialRampToValueAtTime(500,t+.06);env(g2,t,.15,.07);o.connect(g2).connect(master);o.start(t);o.stop(t+.08)}
+function cheer(){if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;s.loop=true;f.type='bandpass';f.frequency.value=1100;f.Q.value=.6;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.14,t+.35);g.gain.exponentialRampToValueAtTime(.001,t+1.8);s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+1.85)}
+function chomp(){if(!ac)return;for(const d of [0,.13]){const t=ac.currentTime+d,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='lowpass';f.frequency.value=900;env(g,t,.6,.09);s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+.11)}ping(6)}
 
 // ---------- wizard zap mode ----------
 // 5 rounds of 30 seconds. Each round names an evil color; zap only the flying things of that color.
@@ -465,7 +475,7 @@ const WIZ_ROUNDS=[
   {name:'The Great Hall',item:'candle',plural:'candles'},
   {name:'The Tower at Night',item:'broom',plural:'broomsticks'}];
 const WCOL=[['red','#e23a32'],['blue','#3b7be0'],['green','#2fb052'],['yellow','#f5c518'],['purple','#9b4fd6'],['orange','#f2811d'],['pink','#f06fb0']];
-const ROUND_SECS=30,LOCK_S=.3,LOCK_HOLD=1300,WIZ_FLICK=3.5,STILL=1.1,HEARTS=3;
+const ROUND_SECS=45,LOCK_S=.3,LOCK_HOLD=1300,WIZ_FLICK=3.5,STILL=1.1,HEARTS=3;
 const wiz={round:0,phase:'intro',t0:0,evil:0,cols:[],ents:[],hearts:HEARTS,streak:0,nextItem:0,nextFriend:0,lock:null,fill:0,speed:0,flickT:-9,zaps:[],under:null,bg:null,bgKey:'',f:{x:0,y:0,t:0,ok:false},lastFriend:[]};
 const wizS=()=>clamp(Math.min(W,H)*.14,50,92);
 const _sh=new Map();
@@ -696,10 +706,88 @@ function drawWizOverlay(t){
   if(wiz.phase==='done'){const y=H*.34,h=H*.22;panel(y,h);txt(wiz.round<4?'ROUND COMPLETE!':'ALL ROUNDS DONE!',W/2,y+h*.38,fs,'#ffc83d');txt('Score: '+score,W/2,y+h*.7,fs*.85,'#fff4dc')}
   if(wiz.phase==='over'){const y=H*.34,h=H*.22;panel(y,h);txt('OUT OF HEARTS!',W/2,y+h*.38,fs,'#ff6b5e');txt('Score: '+score,W/2,y+h*.7,fs*.85,'#fff4dc')}
 }
-function zapSnd(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(1700,t);o.frequency.exponentialRampToValueAtTime(160,t+.25);env(g,t,.22,.28);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.3)}
-function buzz(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.setValueAtTime(140,t);o.frequency.linearRampToValueAtTime(90,t+.35);env(g,t,.22,.4);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.42)}
-function lockSnd(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(1300,t);o.frequency.exponentialRampToValueAtTime(1800,t+.08);env(g,t,.15,.1);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.12)}
-function chime(){if(!ac)return;[660,880,1320].forEach((f,i)=>{const t=ac.currentTime+i*.12,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;env(g,t,.18,.35);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.4)})}
+function zapSnd(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(1700,t);o.frequency.exponentialRampToValueAtTime(160,t+.25);env(g,t,.22,.28);o.connect(g).connect(master);o.start(t);o.stop(t+.3)}
+function buzz(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.setValueAtTime(140,t);o.frequency.linearRampToValueAtTime(90,t+.35);env(g,t,.22,.4);o.connect(g).connect(master);o.start(t);o.stop(t+.42)}
+function lockSnd(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(1300,t);o.frequency.exponentialRampToValueAtTime(1800,t+.08);env(g,t,.15,.1);o.connect(g).connect(master);o.start(t);o.stop(t+.12)}
+function chime(){if(!ac)return;[660,880,1320].forEach((f,i)=>{const t=ac.currentTime+i*.12,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;env(g,t,.18,.35);o.connect(g).connect(master);o.start(t);o.stop(t+.4)})}
+
+// ---------- ballpark organ (Cheese Ball Homers) ----------
+// An original bouncy vamp loops quietly; short stingers ("Charge!", home run run, catch fanfare, miss "wah-wah") play over it.
+let organWave=null,organBus=null,organNext=0,organStep=0,organOn=false,organHold=0,organLevel=-1;
+const mf=m=>440*Math.pow(2,(m-69)/12);
+function organInit(){
+  if(!ac||organWave)return;const n=10,re=new Float32Array(n),im=new Float32Array(n);[0,1,.7,.45,.35,0,.2,0,.12,0].forEach((v,i)=>im[i]=v);
+  organWave=ac.createPeriodicWave(re,im);organBus=ac.createGain();organBus.gain.value=0;
+  const trem=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=6.2;lg.gain.value=.15;lfo.connect(lg).connect(trem.gain);lfo.start();
+  organBus.connect(trem).connect(master);
+}
+function onote(m,t,dur,vol){const o=ac.createOscillator(),g=ac.createGain();o.setPeriodicWave(organWave);o.frequency.value=mf(m);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.015);g.gain.setValueAtTime(vol,t+Math.max(.02,dur-.04));g.gain.linearRampToValueAtTime(0,t+dur);o.connect(g).connect(organBus);o.start(t);o.stop(t+dur+.03)}
+const OB=[[48,[60,64,67]],[53,[60,65,69]],[55,[59,62,67]],[48,[60,64,67]],[48,[60,64,67]],[53,[60,65,69]],[55,[59,65,67]],[48,[60,64,67]]];
+const OM=[[72,0,67,0,64,67,72,0],[69,0,65,0,69,72,77,0],[74,0,71,0,67,71,74,77],[76,0,74,0,72,0,0,0],[64,67,72,67,64,67,72,76],[77,76,74,72,69,72,77,0],[79,77,76,74,71,74,77,74],[72,0,67,0,72,0,0,0]];
+const CHARGE=[[67,1],[72,1],[76,1],[79,2],[76,1],[[67,72,76,79],5]];
+const HOMER_RUN=[[60,.5],[64,.5],[67,.5],[72,.5],[76,.5],[79,.5],[[72,76,79,84],4]];
+const FANFARE=[[72,1],[72,1],[72,1],[[64,67,72,76],2],[[67,72,76,79],4]];
+const WAHWAH=[[67,2],[66,2],[65,2],[64,6]];
+function organStart(){if(!ac||!S.organ)return;organInit();organOn=true;organNext=0;organStep=0;organLevel=-1;organStinger(CHARGE)}
+function organStop(){organOn=false;if(organBus){organBus.gain.cancelScheduledValues(ac.currentTime);organBus.gain.setTargetAtTime(0,ac.currentTime,.15)}}
+function organStinger(notes){
+  if(!organOn||!ac)return;const E=60/170/2;let t=ac.currentTime+.03;
+  for(const [m,len] of notes){for(const x of(Array.isArray(m)?m:[m]))onote(x,t,E*len*.95,Array.isArray(m)?.09:.13);t+=E*len}
+  organHold=t+.1;
+}
+function organTick(){
+  if(!organOn||!ac)return;
+  const lvl=cb.phase==='pitch'||cb.phase==='down'?.32:.6;if(lvl!==organLevel){organLevel=lvl;organBus.gain.setTargetAtTime(lvl,ac.currentTime,.2)}
+  const E=60/132/2,now=ac.currentTime;
+  if(now<organHold){organNext=organHold;return}
+  if(organNext<now)organNext=now+.05;
+  while(organNext<now+.3){
+    const bar=(organStep>>3)%8,st=organStep&7,[root,ch]=OB[bar],t=organNext;
+    if(st===0||st===4)onote(root-12+(st===4?7:0),t,E*1.6,.14);
+    if(st===2||st===6)for(const m of ch)onote(m,t,E*.8,.05);
+    const mel=OM[bar][st];if(mel)onote(mel,t,E*.9,.08);
+    organNext+=E;organStep++;
+  }
+}
+
+// ---------- game video recording ----------
+// Records the game canvas plus all game sounds. The score bar and camera preview are normally
+// page elements on top of the canvas, so while recording they are also painted into the canvas.
+let rec=null,recChunks=[],recBlob=null,recType='';
+const recording=()=>rec&&rec.state==='recording';
+function pickRecType(){for(const t of['video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'])if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))return t;return ''}
+function startRec(){
+  recBlob=null;$('vidBtn').hidden=true;
+  if(!S.record)return;
+  if(!cv.captureStream||!window.MediaRecorder){$('status').textContent='This browser cannot record video.';return}
+  try{
+    const tracks=[...cv.captureStream(30).getVideoTracks()];if(recDest)tracks.push(...recDest.stream.getAudioTracks());
+    recType=pickRecType();rec=new MediaRecorder(new MediaStream(tracks),recType?{mimeType:recType,videoBitsPerSecond:4e6}:{videoBitsPerSecond:4e6});
+    recType=rec.mimeType||recType||'video/webm';recChunks=[];
+    rec.ondataavailable=e=>{if(e.data&&e.data.size)recChunks.push(e.data)};
+    rec.onstop=()=>{recBlob=new Blob(recChunks,{type:recType});recChunks=[];$('vidBtn').hidden=!recBlob.size;$('recDot').style.display='none';$('hud').style.visibility=''};
+    rec.start(1000);$('recDot').style.display='block';$('hud').style.visibility='hidden';
+  }catch(e){rec=null;$('status').textContent='Video recording could not start on this device.'}
+}
+function stopRec(){if(rec&&rec.state!=='inactive')rec.stop();$('recDot').style.display='none';$('hud').style.visibility=''}
+async function saveVideo(){
+  if(!recBlob)return;const ext=recType.includes('mp4')?'mp4':'webm',file=new File([recBlob],`${{can:'can-popper',cheese:'cheese-ball',wizard:'wizard-zap'}[game]||'game'}-${Date.now()}.${ext}`,{type:recType.split(';')[0]});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'My game'})}catch(e){}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+function drawPageLayersForRecording(){
+  const cam=$('cam');
+  if(cam.style.display==='block'&&!cam.classList.contains('ghost')&&video.videoWidth){
+    const r=$('camBox').getBoundingClientRect();ctx.save();ctx.fillStyle='#fff4dc';rr(ctx,r.left-3,r.top-3,r.width+6,r.height+6,12);ctx.fill();
+    ctx.beginPath();rr(ctx,r.left,r.top,r.width,r.height,10);ctx.clip();ctx.translate(r.left+r.width,r.top);ctx.scale(-1,1);
+    ctx.drawImage(video,0,0,r.width,r.height);ctx.drawImage(pc,0,0,r.width,r.height);ctx.restore();
+  }
+  ctx.textAlign='center';ctx.textBaseline='top';
+  for(const d of $('hud').children)for(const el of d.children){const r=el.getBoundingClientRect(),big=el.tagName==='B';
+    ctx.font=`${big?30:12}px Bungee, Impact, sans-serif`;const x=r.left+r.width/2,y=r.top+(big?2:1);
+    ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillText(el.textContent,x,y+3);ctx.fillStyle=getComputedStyle(el).color;ctx.fillText(el.textContent,x,y)}
+  const hint=$('hint');if(hint.style.display==='block'){const r=hint.getBoundingClientRect();ctx.font='20px Bungee, Impact, sans-serif';ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(hint.textContent,W/2,r.top+3);ctx.fillStyle='#fff4dc';ctx.fillText(hint.textContent,W/2,r.top)}
+}
 
 // ---------- loop ----------
 let last=performance.now();
@@ -710,6 +798,7 @@ function loop(t){
   const lost=useCam&&t-hand.last>500;if(lost)aim.on=false;
   if(game==='cheese'){const nf=t-face.last>600;$('hint').textContent=nf?'Show your face to the camera':'Show your hand to swing (or tap)';$('hint').style.display=mode==='play'&&(nf||lost)&&cb.phase!=='down'?'block':'none'}
   else{$('hint').textContent=game==='wizard'?'Show your wand hand':'Show your finger gun';$('hint').style.display=mode==='play'&&lost&&(game!=='wizard'||wiz.phase==='play')?'block':'none'}
+  if(game==='cheese')organTick();
   if(mode==='play'&&game==='wizard')wizUpdate(t,dt);
   else if(mode==='play'){
     timeLeft-=dt;if(timeLeft<=0){timeLeft=0;updHud();endRound()}else $('time').textContent=Math.ceil(timeLeft);
@@ -761,6 +850,7 @@ function draw(t){
     if(flashT>0){ctx.fillStyle=`rgba(255,240,160,${flashT*.8})`;ctx.beginPath();ctx.arc(aim.x,aim.y,r*.9*flashT+6,0,7);ctx.fill()}
   }
   ctx.restore();
+  if(recording())drawPageLayersForRecording();
 }
 
 // ---------- buttons ----------
@@ -783,6 +873,7 @@ $('wizBtn').onclick=async()=>{
   catch(e){$('status').textContent=(e&&e.name==='NotAllowedError')?'Camera permission was blocked. Allow it in Safari (aA menu → Website Settings → Camera) or play Wizard Zap with taps.':(e.message||'Camera could not start.')+' You can still play Wizard Zap with taps.'}
 };
 $('wizTapBtn').onclick=()=>{audioInit();game='wizard';useCam=false;$('cam').style.display='none';aim.on=false;startRound()};
+$('vidBtn').onclick=saveVideo;
 addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')endRound()});
 resize();requestAnimationFrame(loop);
