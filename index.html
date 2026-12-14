@@ -34,7 +34,8 @@ button.wiz.hard{background:#5b2aa8;box-shadow:0 5px 0 #331466}
 #cogPanel{display:none;z-index:4;background:rgba(29,20,16,.96)}
 #cogPanel h2{margin:0;font:400 28px Bungee,Impact,sans-serif;color:var(--gold)}
 #cogPanel .card{max-width:360px;text-align:left;background:rgba(255,244,220,.08);border-radius:14px;padding:12px 14px}
-#cogPanel .card p{margin:6px 0 0;font-size:14px;opacity:.9}
+#howBody{display:contents}
+#cogPanel .card .p{margin:6px 0 0;font-size:14px;opacity:.9}
 #recDot{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 64px);display:none;pointer-events:none;background:rgba(214,43,43,.9);color:#fff;font:12px Bungee,Impact,sans-serif;padding:4px 10px;border-radius:12px}
 .recRow{max-width:340px;font-weight:800}
 #vidBtn{background:#ff5a5a;box-shadow:0 5px 0 #a32020;color:#fff}
@@ -112,7 +113,8 @@ input[type=range]{width:100%;accent-color:#ffc83d;height:30px}
 
 <div id="howScreen" class="screen" style="display:none">
   <h2>How to play</h2>
-  <div class="howcard"><h3>Getting set up</h3><ul>
+  <div id="howBody"></div>
+  <template id="howTpl"><div class="howcard"><h3>Getting set up</h3><ul>
     <li>Prop the phone up and stand about an arm's length back.</li>
     <li>Keep the light in front of you, not behind you.</li>
     <li>Tap <b>⚙</b> on the title screen to turn the camera on or off, record a video of your game (with your voice), and change sound options.</li>
@@ -135,7 +137,7 @@ input[type=range]{width:100%;accent-color:#ffc83d;height:30px}
   <div class="howcard"><h3>Wizard Zap: Hard</h3><ul>
     <li>Every flying thing wears a badge with a symbol (heart, star, lightning bolt, moon, diamond or clover) in its own color.</li>
     <li>Only the exact match is evil, for example a <b>yellow</b> potion with an <b>orange heart</b>. A yellow potion with a red heart, or with an orange star, is innocent.</li>
-    <li><b>Round 6, the Cafeteria:</b> students of every kind (elves, dwarves, orcs, gnomes and more) wear the same uniform. Find the ones with the evil symbol on their hat.</li></ul></div>
+    <li><b>Round 6, the Cafeteria:</b> students of every kind (elves, dwarves, orcs, gnomes and more) wear the same uniform. Find the ones with the evil symbol on their hat.</li></ul></div></template>
   <button class="alt back">Back</button>
 </div>
 
@@ -152,17 +154,17 @@ input[type=range]{width:100%;accent-color:#ffc83d;height:30px}
   <h2>Settings</h2>
   <div class="card"><b>Camera and recording</b>
     <label class="chk"><input id="camChk" type="checkbox"> Use the camera (turn off to play by tapping the screen)</label>
-    <p>Cheese Ball Homers always uses the camera.</p>
+    <div class="p">Cheese Ball Homers always uses the camera.</div>
     <label class="chk"><input id="recordChk" type="checkbox"> Record my game as a video (save or share it when the game ends)</label>
     <label class="chk" id="micRow"><input id="micChk" type="checkbox"> Microphone on: put my voice in the video</label>
   </div>
   <div class="card"><b>Sound</b>
     <label class="chk"><input id="loudChk" type="checkbox"> Game sounds play even when my phone is on silent</label>
-    <p>Safari mutes game sounds when the iPhone's silent switch is on, so a screen recording would have no game audio. Leave this on to fix that.</p>
+    <div class="p">Safari mutes game sounds when the iPhone's silent switch is on, so a screen recording would have no game audio. Leave this on to fix that.</div>
     <label class="chk"><input id="organChk" type="checkbox"> Ballpark organ music in Cheese Ball</label>
   </div>
   <div class="card"><b>Using the iPhone's own screen recording?</b>
-    <p>To record your voice too: open Control Center, press and hold the Screen Recording button, tap <b>Microphone</b> so it says On, then start recording. A web page can't switch that on for you.</p>
+    <div class="p">To record your voice too: open Control Center, press and hold the Screen Recording button, tap <b>Microphone</b> so it says On, then start recording. A web page can't switch that on for you.</div>
   </div>
   <div class="card"><b>Can Popper</b>
     <label for="reach">Aim reach (how far the crosshair moves): <span id="reachV"></span></label>
@@ -1146,6 +1148,8 @@ const GAME_NAMES={can:'Can Popper',cheese:'Cheese Ball Homers',wizard:'Wizard Za
 let lastPick='can';
 function show(id){
   for(const k of['menu','choose','howScreen','over'])$(k).style.display=k===id?'flex':'none';
+  // the instructions are only put on the page while they are shown, so Safari doesn't treat the game as an article and open it in Reader
+  $('howBody').replaceChildren(...(id==='howScreen'?[$('howTpl').content.cloneNode(true)]:[]));
   $('cogBtn').style.display=id?'block':'none';if(id)$('cogPanel').style.display='none';
   if(id==='choose')$('camNote').textContent=S.cam?'Camera is on. Turn it off in ⚙ to play by tapping.':'Camera is off: you play by tapping (Cheese Ball still uses the camera). Change it in ⚙.';
   if(id)$(id).scrollTop=0;
