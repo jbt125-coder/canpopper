@@ -219,7 +219,7 @@ input[type=range]{width:100%;accent-color:#ffc83d;height:30px}
     <input id="secs" type="range" min="30" max="120" step="15">
   </div>
   <button id="cogClose">Done</button>
-  <div class="tip" id="verLine">Version: Dec 15 · team colors &amp; hockey rush</div>
+  <div class="tip" id="verLine">Version: Dec 15 · smaller goalie stick</div>
 </div>
 <p id="status"></p>
 <audio id="unmute" loop playsinline src="data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA=="></audio>
@@ -1673,7 +1673,7 @@ function spUpdate(t,dt){
       if(q>=1){const reach=g.gw*(soc?.11:.115)*(soc&&b.ty<g.gy-g.gh*.2?.75:1);spResult(Math.abs(sp.kp.x-b.tx)>=reach,true,t)}}
     else{b.x=b.x0+(b.tx-b.x0)*q+b.curl*Math.sin(Math.PI*q);b.y=b.y0+(b.ty-b.y0)*q-(soc?Math.sin(Math.PI*q)*H*.06:0);b.r=s*.3+(s*.15-s*.3)*q;
       // in hockey your goalie stick covers the ice below you
-      if(q>=1){const fw=clamp(face.w,30,90),stick=!soc&&fs&&b.ty>face.ny+fw*2.1&&b.tx>face.nx-fw*1.7&&b.tx<face.nx+fw*1.4,saved=fs&&(Math.hypot(b.tx-face.nx,(b.ty-face.ny)*.8)<spReach(t)||stick);sp.stickSave=stick;spResult(!saved,false,t)}}
+      if(q>=1){const fw=clamp(face.w,30,90),stick=!soc&&fs&&b.ty>face.ny+fw*1.4&&b.tx>face.nx-fw*.4&&b.tx<face.nx+fw*1.5,saved=fs&&(Math.hypot(b.tx-face.nx,(b.ty-face.ny)*.8)<spReach(t)||stick);sp.stickSave=stick;spResult(!saved,false,t)}}
   }
   else if(sp.phase==='result'){const b=sp.ball;if(b&&b.ph==='bounce'){b.vy+=1300*dt;b.x+=b.vx*dt;b.y+=b.vy*dt}
     if(t-sp.t0>1500){if(sp.lastGoalMine){sp.phase='roar';sp.t0=t;roarStart()}else spNextTurn()}}
@@ -1770,9 +1770,9 @@ function drawYouInGoal(t,soc){
     ctx.strokeStyle='#666';ctx.lineWidth=2.5;ctx.beginPath();for(let i=-3;i<=3;i++){ctx.moveTo(mx+i*fw*.16,my-fw*.15);ctx.lineTo(mx+i*fw*.13,my+ry*.85)}for(let j=0;j<3;j++){ctx.moveTo(mx-fw*.55,my+fw*.1+j*fw*.35);ctx.lineTo(mx+fw*.55,my+fw*.1+j*fw*.35)}ctx.stroke();
     ctx.lineWidth=3;ctx.strokeStyle='#333';ctx.stroke(p);
     // the goalie stick: from your blocker down to a paddle and blade along the ice
-    const bx=cx+fw*.9,by=cy+fw*3.15;ctx.lineCap='round';ctx.strokeStyle='#d9b45a';ctx.lineWidth=fw*.12;ctx.beginPath();ctx.moveTo(cx+fw*1.45,cy+fw*.6);ctx.lineTo(cx+fw*1.2,cy+fw*1.7);ctx.stroke();
-    ctx.lineWidth=fw*.26;ctx.beginPath();ctx.moveTo(cx+fw*1.2,cy+fw*1.7);ctx.lineTo(bx,by);ctx.stroke();ctx.strokeStyle='#1a1a1a';ctx.lineWidth=fw*.2;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(cx-fw*1.55,by+fw*.1);ctx.stroke();
-    ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=fw*.05;ctx.setLineDash([fw*.1,fw*.08]);ctx.beginPath();ctx.moveTo(bx-fw*.3,by+fw*.01);ctx.lineTo(cx-fw*.6,by+fw*.06);ctx.stroke();ctx.setLineDash([])}
+    const bx=cx+fw*1.18,by=cy+fw*1.88;ctx.lineCap='round';ctx.strokeStyle='#d9b45a';ctx.lineWidth=fw*.08;ctx.beginPath();ctx.moveTo(cx+fw*1.45,cy+fw*.6);ctx.lineTo(cx+fw*1.33,cy+fw*1.15);ctx.stroke();
+    ctx.lineWidth=fw*.16;ctx.beginPath();ctx.moveTo(cx+fw*1.33,cy+fw*1.15);ctx.lineTo(bx,by);ctx.stroke();ctx.strokeStyle='#1a1a1a';ctx.lineWidth=fw*.13;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(cx-fw*.05,by+fw*.05);ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=fw*.035;ctx.setLineDash([fw*.06,fw*.05]);ctx.beginPath();ctx.moveTo(bx-fw*.15,by+fw*.01);ctx.lineTo(cx+fw*.3,by+fw*.04);ctx.stroke();ctx.setLineDash([])}
   for(const d of[-1,1]){const out=dive&&d===side,gx=cx+d*(out?reach*.95:fw*1.45),gy=cy+fw*(out?-.1:.5);
     if(soc)glove(gx,gy,fw*.42,'#2fb052');else if(d<0){circ(gx,gy,fw*.5,'#a0612b');circ(gx,gy,fw*.32,'#c98a4b')}else{U2r(gx-fw*.35,gy-fw*.5,fw*.7,fw*1,'#f4f4f4')}}
 }
