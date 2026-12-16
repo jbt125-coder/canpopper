@@ -219,7 +219,7 @@ input[type=range]{width:100%;accent-color:#ffc83d;height:30px}
     <input id="secs" type="range" min="30" max="120" step="15">
   </div>
   <button id="cogClose">Done</button>
-  <div class="tip" id="verLine">Version: Dec 16 · last defender flies off</div>
+  <div class="tip" id="verLine">Version: Dec 16 · easier breakaway shot</div>
 </div>
 <p id="status"></p>
 <audio id="unmute" loop playsinline src="data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA=="></audio>
@@ -1538,7 +1538,7 @@ function spIntro(){sp.phase='intro';sp.t0=performance.now();sp.ball=null;sp.cros
 function spStartTurn(){
   const t=performance.now(),g=spGoal();sp.t0=t;sp.ball=null;sp.cross=null;sp.res=null;
   sp.defs=[];sp.zoom=1;
-  if(yourTurn()){sp.shotNo++;const hk=sp.sport==='hockey';sp.special=!hk&&sp.shotNo%3===0;sp.clock=hk?4:8;sp.kp.x=sp.kp.base=g.gx;
+  if(yourTurn()){sp.shotNo++;const hk=sp.sport==='hockey';sp.special=!hk&&sp.shotNo%3===0;sp.clock=hk?6:8;sp.kp.x=sp.kp.base=g.gx;
     if(hk){Object.assign(sp,{phase:'rush',rushN:1+((Math.random()*3)|0),spawned:0,nextDef:t+700,rushP:0,zoom:.55,lastJerk:face.jerkAt||0});if(sp.shotNo%2===1)organStinger(CHARGE)}
     else{sp.phase='aim';if(sp.special)spStartCross(t)}}
   else{sp.phase='windup';sp.special=false}
@@ -1578,7 +1578,7 @@ function spFlick(now){
 }
 function spTap(now,x){if(sp.sport==='soccer'&&sp.special&&sp.phase==='aim'&&yourTurn())face.nodAt=now;else if(sp.sport==='hockey'&&sp.phase==='rush'&&yourTurn())spKnock(now,x<sp.sk.x?-1:1);else spFlick(now)}
 // on a breakaway the puck wobbles on your stick; it's only on the blade part of the time
-const spOnBlade=t=>Math.sin((t-sp.wob)/1000*Math.PI*2/.9)>.45;
+const spWob=t=>Math.sin((t-sp.wob)/1000*Math.PI*2/1.2),spOnBlade=t=>spWob(t)>-.1;
 // ----- hockey rush: 1-3 defenders skate at you; a quick head jerk knocks the nearest one away -----
 function spRush(t,dt){
   const s=spS(),n=sp.rushN;
@@ -1592,7 +1592,7 @@ function spRush(t,dt){
       if(d.y>H*.97){d.out=true;d.deked=true;floats.push({x:d.x,y:H*.8,txt:'DEKED!',t:0,col:'#9fe0ff'})}}
   }
   if(face.jerkAt&&face.jerkAt>sp.lastJerk){sp.lastJerk=face.jerkAt;spKnock(t,face.jerkDir)}
-  if(sp.spawned>=n&&sp.defs.every(d=>d.out)){sp.phase='aim';sp.t0=t;sp.clock=4;sp.wob=t;floats.push({x:W/2,y:H*.44,txt:'BREAKAWAY!',t:0,col:'#ffc83d',big:1});organStinger(CHARGE)}
+  if(sp.spawned>=n&&sp.defs.every(d=>d.out)){sp.phase='aim';sp.t0=t;sp.clock=6;sp.wob=t;floats.push({x:W/2,y:H*.44,txt:'BREAKAWAY!',t:0,col:'#ffc83d',big:1});organStinger(CHARGE)}
 }
 function spKnock(t,dir){
   const s=spS(),c=sp.defs.filter(d=>!d.out&&d.y>H*.42).sort((a,b)=>b.y-a.y)[0];if(!c)return;
@@ -1812,10 +1812,10 @@ function drawSportScene(t){
         drawFrontPlayer(d.x,d.y,s*1.2*k,TEAM.away,d.num,false,t,d.out&&!d.deked?d.spin:0);if(d===near&&sp.phase==='rush')txt('◀ HEAD ▶',d.x,d.y-s*1.2*k*.95,clamp(W*.04,13,17),`rgba(255,200,61,${.6+.4*Math.sin(t/90)})`)}}
     ctx.save();ctx.translate(sk.x,0);ctx.rotate(clamp(sk.vx/(W*2.5),-.18,.18));ctx.translate(-sk.x,0);drawPlayerBack(sk.x,H*.86,s*1.3,TEAM.home,TEAM.num,false,shot?-shot:0,TEAM.name);ctx.restore();
     if(sp.phase==='rush'||sp.phase==='intro')drawBall(sk.x+s*.45,H*.86+s*.62,s*.13,false);
-    if(sp.phase==='aim'){const w=Math.sin((t-sp.wob)/1000*Math.PI*2/.9),on=w>.45,px=sk.x+s*.45+w*s*.3,py=H*.86+s*.62;if(on)circ(px,py,s*.32,'rgba(125,255,122,.5)');drawBall(px,py,s*.13,false);if(on)txt('NOW!',px,py-s*.5,16,'#7dff7a')}
+    if(sp.phase==='aim'){const w=spWob(t),on=w>-.1,px=sk.x+s*.45+w*s*.3,py=H*.86+s*.62;if(on)circ(px,py,s*.32,'rgba(125,255,122,.5)');drawBall(px,py,s*.13,false);if(on)txt('NOW!',px,py-s*.5,16,'#7dff7a')}
   }
   const c=sp.cross;if(c&&sp.phase==='aim')drawBall(c.x,c.y,soc?c.r:s*.13,soc);
-  if(sp.phase==='aim'&&!sp.special){const k=sp.clock/(soc?8:4),x=W-34,y=H-40;ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.arc(x,y,16,0,7);ctx.stroke();ctx.strokeStyle=k<.3?'#ff6b5e':'#ffc83d';ctx.beginPath();ctx.arc(x,y,16,-Math.PI/2,-Math.PI/2+k*Math.PI*2);ctx.stroke();txt(String(Math.ceil(sp.clock)),x,y+1,13,'#fff4dc')}
+  if(sp.phase==='aim'&&!sp.special){const k=sp.clock/(soc?8:6),x=W-34,y=H-40;ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.arc(x,y,16,0,7);ctx.stroke();ctx.strokeStyle=k<.3?'#ff6b5e':'#ffc83d';ctx.beginPath();ctx.arc(x,y,16,-Math.PI/2,-Math.PI/2+k*Math.PI*2);ctx.stroke();txt(String(Math.ceil(sp.clock)),x,y+1,13,'#fff4dc')}
 }
 function drawSportOverlay(t){
   const P=SP[sp.sport],soc=sp.sport==='soccer',fs=clamp(W*.055,15,26),y=clamp(H*.11,74,96),bw=Math.min(W*.9,340);
